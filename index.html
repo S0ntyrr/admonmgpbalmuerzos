@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pedir almuerzo · Gran Parrilla Boyacense</title>
+    <link rel="icon" href="img/logo-icon.png">
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top-nav">
+    <a class="brand-link" href="./">
+        <img class="brand-icon" src="img/logo-icon.png" alt="">
+        <div>
+            <span class="brand-title">Gran Parrilla Boyacense</span>
+            <span class="brand-subtitle">Almuerzos · Administración</span>
+        </div>
+    </a>
+    <nav class="nav-links">
+        <a href="./" class="nav-link-active">Pedir almuerzo</a>
+        <a href="admin.html">Administrar</a>
+    </nav>
+</header>
+
+<main class="container">
+    <section class="hero-card">
+        <div>
+            <span class="hero-badge" id="hero-fecha">Hoy</span>
+            <h1 id="hero-titulo">Cargando…</h1>
+            <p class="hero-text" id="hero-sopas"></p>
+        </div>
+        <div class="hero-side">
+            <img class="hero-logo" src="img/logo-horizontal.png" alt="Gran Parrilla Boyacense">
+            <span class="badge" id="hero-estado"></span>
+        </div>
+    </section>
+
+    <section class="week-strip top-gap" id="semana" aria-label="Sopas de la semana"></section>
+
+    <div id="alerta" class="alert" hidden></div>
+
+    <div class="grid grid-main top-gap">
+        <section class="card">
+            <h2>Registrar mi almuerzo</h2>
+            <form id="form-pedido" class="stack" autocomplete="off">
+                <label>Tu nombre
+                    <select id="persona" required>
+                        <option value="">— Selecciona tu nombre —</option>
+                    </select>
+                </label>
+
+                <fieldset class="plain stack" id="fs-todo">
+                    <fieldset class="form-fieldset">
+                        <legend>¿Qué vas a pedir?</legend>
+                        <div class="choice-grid choice-2">
+                            <label class="choice"><input type="radio" name="tipo" value="plato" checked><span>Plato completo<small>Proteína + complemento</small></span></label>
+                            <label class="choice"><input type="radio" name="tipo" value="taza"><span>Taza de sopa<small>Sopa + complemento</small></span></label>
+                        </div>
+                    </fieldset>
+
+                    <div class="stack" id="sec-plato">
+                        <fieldset class="form-fieldset">
+                            <legend>Proteína</legend>
+                            <div class="choice-grid" id="proteinas"></div>
+                        </fieldset>
+                        <fieldset class="form-fieldset">
+                            <legend>Complemento <small>(desmarca lo que no quieras)</small></legend>
+                            <div class="choice-grid" id="complementos"></div>
+                        </fieldset>
+                        <fieldset class="form-fieldset">
+                            <legend>Sopa <small>(pipa, opcional)</small></legend>
+                            <div class="choice-grid" id="pipas"></div>
+                        </fieldset>
+                    </div>
+
+                    <div class="stack" id="sec-taza" hidden>
+                        <fieldset class="form-fieldset">
+                            <legend>Sopa de la taza</legend>
+                            <div class="choice-grid" id="tazas"></div>
+                        </fieldset>
+                        <label>Acompañamiento de la taza
+                            <input type="text" id="acomp" maxlength="60" value="complemento" placeholder="complemento, doble aguacate y arepa…">
+                        </label>
+                    </div>
+
+                    <fieldset class="form-fieldset">
+                        <legend>Bebida</legend>
+                        <div class="choice-grid" id="bebidas"></div>
+                    </fieldset>
+                </fieldset>
+
+                <div class="actions-row">
+                    <button class="btn btn-primary" id="btn-guardar" type="submit">Registrar almuerzo</button>
+                    <button class="btn btn-ghost" id="btn-cancelar" type="button" hidden>No voy a almorzar hoy</button>
+                </div>
+            </form>
+        </section>
+
+        <aside class="card">
+            <div class="section-heading">
+                <h2>Pedidos de hoy</h2>
+                <span class="badge badge-info" id="contador">0</span>
+            </div>
+            <ol class="order-list" id="lista"></ol>
+            <p class="muted" id="lista-vacia">Nadie ha pedido todavía.</p>
+        </aside>
+    </div>
+</main>
+
+<footer class="foot">Gran Parrilla Boyacense · Est. 1997</footer>
+
+<script src="js/listado.js"></script>
+<script type="module" src="js/pedido.js"></script>
+</body>
+</html>

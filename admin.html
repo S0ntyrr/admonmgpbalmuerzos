@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Administrar almuerzos · Gran Parrilla Boyacense</title>
+    <link rel="icon" href="img/logo-icon.png">
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top-nav">
+    <a class="brand-link" href="./">
+        <img class="brand-icon" src="img/logo-icon.png" alt="">
+        <div>
+            <span class="brand-title">Gran Parrilla Boyacense</span>
+            <span class="brand-subtitle">Almuerzos · Administración</span>
+        </div>
+    </a>
+    <nav class="nav-links">
+        <a href="./">Pedir almuerzo</a>
+        <a href="admin.html" class="nav-link-active">Administrar</a>
+    </nav>
+</header>
+
+<!-- Ingreso con PIN -->
+<main class="container" id="vista-login" hidden>
+    <section class="login-simple-card">
+        <img src="img/logo-icon.png" alt="" class="login-simple-logo">
+        <span class="login-simple-kicker">Panel de almuerzos</span>
+        <h1>Administración</h1>
+        <div id="alerta-login" class="alert alert-danger" hidden></div>
+        <form id="form-login" class="stack">
+            <label>Piso
+                <select id="piso" required>
+                    <option value="Piso 1">Piso 1</option>
+                    <option value="Piso 2">Piso 2</option>
+                </select>
+            </label>
+            <label>PIN de tu piso
+                <input type="password" id="pin" required inputmode="numeric" autocomplete="current-password">
+            </label>
+            <button class="btn btn-primary btn-block">Entrar</button>
+        </form>
+    </section>
+</main>
+
+<!-- Panel -->
+<main class="container" id="vista-panel" hidden>
+    <div class="page-header">
+        <div>
+            <span class="eyebrow" id="fecha"></span>
+            <h1>Almuerzos de hoy</h1>
+        </div>
+        <div class="actions-row">
+            <button class="btn btn-secondary" id="btn-abrir" type="button">Cerrar pedidos</button>
+            <button class="btn btn-ghost" id="btn-salir" type="button">Cerrar sesión</button>
+        </div>
+    </div>
+
+    <div id="alerta" class="alert" hidden></div>
+
+    <div class="grid grid-4">
+        <div class="card stat-card stat-total"><span>Pedidos</span><strong id="k-pedidos">0</strong></div>
+        <div class="card stat-card stat-new"><span>Faltan por pedir</span><strong id="k-faltan">0</strong></div>
+        <div class="card stat-card stat-progress"><span>Hoy es</span><strong id="k-dia">—</strong></div>
+        <div class="card stat-card"><span>Estado</span><strong id="k-estado">—</strong></div>
+    </div>
+
+    <section class="card top-gap">
+        <div class="section-heading">
+            <div>
+                <h2>Listado para enviar</h2>
+                <small id="sopas-hoy"></small>
+            </div>
+            <div class="actions-row">
+                <button class="btn btn-primary" id="btn-exportar" type="button">Exportar Excel</button>
+                <button class="btn btn-danger btn-sm" id="btn-reiniciar" type="button">Borrar todos</button>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table class="tabla-pedido">
+                <thead>
+                    <tr><th colspan="5" class="tp-titulo">PEDIDO DE ALMUERZO ADMINISTRATIVO</th><th class="tp-accion"></th></tr>
+                    <tr><th>PERSONAL</th><th>PROTEINA</th><th>COMPLEMENTO</th><th>SOPA</th><th>BEBIDA</th><th class="tp-accion"></th></tr>
+                </thead>
+                <tbody id="tabla"></tbody>
+            </table>
+        </div>
+        <p class="muted top-gap" id="faltan"></p>
+    </section>
+
+    <div class="grid grid-2 top-gap">
+        <section class="card">
+            <h2>Sopas por día <small>(lunes a viernes)</small></h2>
+            <p class="muted">Separadas por coma. El sistema muestra automáticamente las del día actual.</p>
+            <form id="form-menu" class="stack">
+                <div class="stack compact" id="dias"></div>
+                <h2 class="top-gap">Opciones del pedido</h2>
+                <label>Proteínas <small>(separadas por coma)</small>
+                    <input type="text" id="proteinas">
+                </label>
+                <label>Complementos <small>(separados por coma)</small>
+                    <input type="text" id="complementos">
+                </label>
+                <label>Bebidas <small>(separadas por coma)</small>
+                    <input type="text" id="bebidas">
+                </label>
+                <label>Hora de cierre diaria <small>(opcional)</small>
+                    <input type="time" id="hora-cierre">
+                </label>
+                <div class="actions-row">
+                    <button class="btn btn-primary">Guardar menú</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>Personas</h2>
+            <p class="muted">Un nombre por línea, escrito <strong>exactamente</strong> como debe salir en el listado. El orden de esta lista es el orden del listado.</p>
+            <form id="form-personas" class="stack">
+                <textarea id="personas" rows="18" class="mono"></textarea>
+                <div class="actions-row">
+                    <button class="btn btn-primary">Guardar personas</button>
+                </div>
+            </form>
+        </section>
+    </div>
+</main>
+
+<footer class="foot">Gran Parrilla Boyacense · Est. 1997</footer>
+
+<script src="js/listado.js"></script>
+<script type="module" src="js/admin.js"></script>
+</body>
+</html>
