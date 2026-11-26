@@ -88,13 +88,13 @@ import { escuchar, estado, guardarPedido, cancelarPedido, ahora } from './datos.
 
         $('proteinas').innerHTML = m.proteinas.map(p => opcion('radio', 'proteina', p, p, mio && mio.proteina === p)).join('');
         $('complementos').innerHTML = m.complementos.map(c =>
-            opcion('checkbox', 'comp', c, c, !mio || mio.tipo !== 'plato' || mio.complementos.includes(c))).join('');
+            opcion('checkbox', 'comp', c, c, mio && mio.tipo === 'plato' && mio.complementos.includes(c))).join('');
         const pipa = mio && mio.tipo === 'plato' ? mio.sopa : '';
         $('pipas').innerHTML = opcion('radio', 'pipa', '', 'Sin sopa', !pipa) +
             E.sopasHoy.map(s => opcion('radio', 'pipa', s, 'Pipa de ' + s.toLowerCase(), pipa === s)).join('');
         const taza = mio && mio.tipo === 'taza' ? mio.sopa : '';
         $('tazas').innerHTML = E.sopasHoy.map(s => opcion('radio', 'taza', s, 'Taza de ' + s.toLowerCase(), taza === s)).join('');
-        $('acomp').value = mio && mio.tipo === 'taza' ? mio.acomp : 'complemento';
+        $('acomp').value = mio && mio.tipo === 'taza' ? mio.acomp : 'complementos';
         const beb = mio ? mio.bebida : null;
         $('bebidas').innerHTML = m.bebidas.map(b => opcion('radio', 'bebida', b, b, beb === b)).join('') +
             opcion('radio', 'bebida', '', 'Sin bebida', beb === '');
@@ -125,7 +125,7 @@ import { escuchar, estado, guardarPedido, cancelarPedido, ahora } from './datos.
                 let p;
                 if (body.tipo === 'taza') {
                     if (!sopa) throw new Error('Elige la sopa de la taza.');
-                    p = { tipo: 'taza', sopa, acomp: String(body.acomp || '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'complemento', bebida };
+                    p = { tipo: 'taza', sopa, acomp: String(body.acomp || '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'complementos', bebida };
                 } else {
                     if (!m.proteinas.includes(body.proteina)) throw new Error('Elige la proteína.');
                     p = { tipo: 'plato', proteina: body.proteina, complementos: m.complementos.filter(c => body.complementos.includes(c)), sopa, bebida };
