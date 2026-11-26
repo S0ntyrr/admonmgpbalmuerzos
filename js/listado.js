@@ -7,6 +7,8 @@
     const ENCABEZADOS = ['PERSONAL', 'PROTEINA', 'COMPLEMENTO', 'SOPA', 'BEBIDA'];
 
     const minus = s => String(s || '').toLocaleLowerCase('es');
+    // Texto del listado en MAYÚSCULAS y sin tildes (como el formato del Excel)
+    const MAY = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     function fechaCorta(iso) {
@@ -27,13 +29,13 @@
     // Taza: una sola celda que ocupa PROTEINA + COMPLEMENTO + SOPA.
     function celdas(d) {
         if (d.tipo === 'taza') {
-            return { taza: `Taza de ${minus(d.sopa)} + ${d.acomp || 'complemento'}`, bebida: d.bebida || '' };
+            return { taza: `TAZA DE ${MAY(d.sopa)} + ${MAY(d.acomp || 'complementos')}`, bebida: MAY(d.bebida) };
         }
         return {
-            proteina: d.proteina,
-            complemento: (d.complementos || []).join(' + '),
-            sopa: d.sopa ? `Pipa de ${minus(d.sopa)}` : '',
-            bebida: d.bebida || '',
+            proteina: MAY(d.proteina),
+            complemento: (d.complementos || []).map(MAY).join(' + '),
+            sopa: d.sopa ? `PIPA DE ${MAY(d.sopa)}` : '',
+            bebida: MAY(d.bebida),
         };
     }
 
