@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Pedir almuerzo · Gran Parrilla Boyacense</title>
     <link rel="icon" href="img/logo-icon.png">
-    <link rel="stylesheet" href="css/app.css">
+    <link rel="stylesheet" href="css/app.css?v=3">
 </head>
 <body>
 <header class="top-nav">
@@ -62,9 +62,18 @@
                         <fieldset class="form-fieldset">
                             <legend>Proteína</legend>
                             <div class="choice-grid" id="proteinas"></div>
+                            <div class="termino-box" id="fs-termino" hidden>
+                                <span class="termino-titulo">Término de la <span id="termino-de">carne</span></span>
+                                <div class="choice-grid" id="terminos"></div>
+                            </div>
                         </fieldset>
                         <fieldset class="form-fieldset">
-                            <legend>Complemento <small>(desmarca lo que no quieras)</small></legend>
+                            <legend>Complemento</legend>
+                            <div class="actions-row complemento-acciones">
+                                <button type="button" class="btn btn-secondary btn-sm" id="btn-completo">✓ Completo</button>
+                                <button type="button" class="btn btn-ghost btn-sm" id="btn-ninguno">Ninguno</button>
+                                <small id="completo-txt"></small>
+                            </div>
                             <div class="choice-grid" id="complementos"></div>
                         </fieldset>
                         <fieldset class="form-fieldset">
@@ -78,9 +87,13 @@
                             <legend>Sopa de la taza</legend>
                             <div class="choice-grid" id="tazas"></div>
                         </fieldset>
-                        <label>Acompañamiento de la taza
-                            <input type="text" id="acomp" maxlength="60" value="complemento" placeholder="complemento, doble aguacate y arepa…">
-                        </label>
+                        <fieldset class="form-fieldset">
+                            <legend>¿Con acompañamiento?</legend>
+                            <div class="choice-grid choice-2">
+                                <label class="choice"><input type="radio" name="acomp" value="complementos" checked><span>Sí<small>Con acompañamiento</small></span></label>
+                                <label class="choice"><input type="radio" name="acomp" value=""><span>No<small>Solo la sopa</small></span></label>
+                            </div>
+                        </fieldset>
                     </div>
 
                     <fieldset class="form-fieldset">
@@ -109,7 +122,7 @@
 
 <footer class="foot">Gran Parrilla Boyacense · Est. 1997</footer>
 
-<script src="js/listado.js"></script>
-<script type="module" src="js/pedido.js"></script>
+<script src="js/listado.js?v=3"></script>
+<script type="module" src="js/pedido.js?v=3"></script>
 </body>
 </html>

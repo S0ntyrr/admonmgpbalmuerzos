@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Administrar almuerzos · Gran Parrilla Boyacense</title>
     <link rel="icon" href="img/logo-icon.png">
-    <link rel="stylesheet" href="css/app.css">
+    <link rel="stylesheet" href="css/app.css?v=3">
 </head>
 <body>
 <header class="top-nav">
@@ -99,8 +99,17 @@
                 <label>Proteínas <small>(separadas por coma)</small>
                     <input type="text" id="proteinas">
                 </label>
+                <label>Proteínas que piden término <small>(separadas por coma; deben estar en la lista de proteínas)</small>
+                    <input type="text" id="con-termino">
+                </label>
+                <label>Términos <small>(separados por coma)</small>
+                    <input type="text" id="terminos-cfg">
+                </label>
                 <label>Complementos <small>(separados por coma)</small>
                     <input type="text" id="complementos">
+                </label>
+                <label>Complemento "Completo" <small>(lo que se marca con el botón Completo)</small>
+                    <input type="text" id="completo">
                 </label>
                 <label>Bebidas <small>(separadas por coma)</small>
                     <input type="text" id="bebidas">
@@ -129,7 +138,7 @@
 
 <footer class="foot">Gran Parrilla Boyacense · Est. 1997</footer>
 
-<script src="js/listado.js"></script>
-<script type="module" src="js/admin.js"></script>
+<script src="js/listado.js?v=3"></script>
+<script type="module" src="js/admin.js?v=3"></script>
 </body>
 </html>
