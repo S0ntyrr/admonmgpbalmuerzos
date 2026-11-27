@@ -334,3 +334,9 @@ tr:hover td { background: rgba(249, 241, 230, .45); }
 .tabla-pedido tr:hover td { background: #fff; }
 .tabla-pedido .tp-accion { border: 0; background: transparent; width: 48px; padding: 0 0 0 .4rem; }
 .tabla-pedido td.muted { color: var(--muted); font-weight: 400; }
+
+/* ---------- Término de la carne y botones de complemento ---------- */
+.termino-box { margin-top: .8rem; padding: .7rem .8rem .8rem; border-radius: 12px; background: #fbf4ed; border: 1px dashed #e2b27e; }
+.termino-titulo { display: block; font-weight: 800; font-size: .85rem; color: #6d3911; margin-bottom: .5rem; }
+.complemento-acciones { margin-bottom: .6rem; gap: .4rem; }
+.complemento-acciones small { color: var(--muted); font-size: .78rem; }
