@@ -1,4 +1,4 @@
-import { escuchar, estado, guardarPedido, cancelarPedido, ahora } from './datos.js';
+import { escuchar, estado, guardarPedido, cancelarPedido, ahora, separarProteina } from './datos.js';
 
 (function () {
     const { esc, ordenados, resumen, fechaCorta, DIAS, ORDEN_SEMANA } = window.Listado;
@@ -81,23 +81,46 @@ import { escuchar, estado, guardarPedido, cancelarPedido, ahora } from './datos.
         $('lista-vacia').hidden = lista.length > 0;
     }
 
+    const NOTA_TERMINO = { '1/2': 'Término medio', '3/4': 'Tres cuartos', '4/4': 'Bien asada' };
+
     function llenarFormulario(m, mio) {
         const tipo = mio ? mio.tipo : 'plato';
         document.querySelector(`input[name=tipo][value=${tipo}]`).checked = true;
         mostrarTipo();
 
-        $('proteinas').innerHTML = m.proteinas.map(p => opcion('radio', 'proteina', p, p, mio && mio.proteina === p)).join('');
+        const plato = mio && mio.tipo === 'plato';
+        const [base, termino] = separarProteina(plato ? mio.proteina : '', m);
+        $('proteinas').innerHTML = m.proteinas.map(p => opcion('radio', 'proteina', p, p, base === p)).join('');
+        $('terminos').innerHTML = m.terminos.map(t =>
+            `<label class="choice"><input type="radio" name="termino" value="${esc(t)}" ${termino === t ? 'checked' : ''}><span>${esc(t)}${NOTA_TERMINO[t] ? `<small>${NOTA_TERMINO[t]}</small>` : ''}</span></label>`).join('');
+        mostrarTermino();
+
+        // Complemento: por defecto viene "Completo"; cada quien puede cambiarlo
         $('complementos').innerHTML = m.complementos.map(c =>
-            opcion('checkbox', 'comp', c, c, mio && mio.tipo === 'plato' && mio.complementos.includes(c))).join('');
+            opcion('checkbox', 'comp', c, c, plato ? mio.complementos.includes(c) : (m.completo || []).includes(c))).join('');
+        $('completo-txt').textContent = (m.completo || []).length ? 'Completo = ' + m.completo.join(' + ') : '';
+        $('btn-completo').hidden = !(m.completo || []).length;
         const pipa = mio && mio.tipo === 'plato' ? mio.sopa : '';
         $('pipas').innerHTML = opcion('radio', 'pipa', '', 'Sin sopa', !pipa) +
             E.sopasHoy.map(s => opcion('radio', 'pipa', s, 'Pipa de ' + s.toLowerCase(), pipa === s)).join('');
         const taza = mio && mio.tipo === 'taza' ? mio.sopa : '';
         $('tazas').innerHTML = E.sopasHoy.map(s => opcion('radio', 'taza', s, 'Taza de ' + s.toLowerCase(), taza === s)).join('');
-        $('acomp').value = mio && mio.tipo === 'taza' ? mio.acomp : 'complementos';
+        const conAcomp = !(mio && mio.tipo === 'taza' && mio.acomp === '');
+        document.querySelector(`input[name=acomp][value="${conAcomp ? 'complementos' : ''}"]`).checked = true;
         const beb = mio ? mio.bebida : null;
         $('bebidas').innerHTML = m.bebidas.map(b => opcion('radio', 'bebida', b, b, beb === b)).join('') +
             opcion('radio', 'bebida', '', 'Sin bebida', beb === '');
+    }
+
+    function mostrarTermino() {
+        const sel = document.querySelector('input[name=proteina]:checked');
+        const conT = !!(sel && E.menu.conTermino.includes(sel.value));
+        $('fs-termino').hidden = !conT;
+        if (conT) $('termino-de').textContent = sel.value.toLowerCase();
+    }
+
+    function marcarComplementos(lista) {
+        document.querySelectorAll('input[name=comp]').forEach(i => { i.checked = lista.includes(i.value); });
     }
 
     function mostrarTipo() {
@@ -125,9 +148,11 @@ import { escuchar, estado, guardarPedido, cancelarPedido, ahora } from './datos.
                 let p;
                 if (body.tipo === 'taza') {
                     if (!sopa) throw new Error('Elige la sopa de la taza.');
-                    p = { tipo: 'taza', sopa, acomp: String(body.acomp || '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'complementos', bebida };
+                    p = { tipo: 'taza', sopa, acomp: body.acomp ? 'complementos' : '', bebida };
                 } else {
-                    if (!m.proteinas.includes(body.proteina)) throw new Error('Elige la proteína.');
+                    const [base, termino] = separarProteina(body.proteina, m);
+                    if (!m.proteinas.includes(base)) throw new Error('Elige la proteína.');
+                    if (m.conTermino.includes(base) && !m.terminos.includes(termino)) throw new Error('Elige el término de la ' + base.toLowerCase() + '.');
                     p = { tipo: 'plato', proteina: body.proteina, complementos: m.complementos.filter(c => body.complementos.includes(c)), sopa, bebida };
                 }
                 p.hora = ahora();
@@ -148,6 +173,9 @@ import { escuchar, estado, guardarPedido, cancelarPedido, ahora } from './datos.
     const valor = name => { const i = document.querySelector(`input[name=${name}]:checked`); return i ? i.value : null; };
 
     document.querySelectorAll('input[name=tipo]').forEach(i => i.addEventListener('change', mostrarTipo));
+    $('proteinas').addEventListener('change', mostrarTermino);
+    $('btn-completo').addEventListener('click', () => marcarComplementos(E.menu.completo || []));
+    $('btn-ninguno').addEventListener('click', () => marcarComplementos([]));
 
     $('persona').addEventListener('change', e => {
         persona = e.target.value;
@@ -164,10 +192,15 @@ import { escuchar, estado, guardarPedido, cancelarPedido, ahora } from './datos.
         if (tipo === 'taza') {
             body.sopa = valor('taza');
             if (!body.sopa) return alerta('Elige la sopa de la taza.', 'danger');
-            body.acomp = $('acomp').value;
+            body.acomp = valor('acomp') || '';
         } else {
             body.proteina = valor('proteina');
             if (!body.proteina) return alerta('Elige la proteína.', 'danger');
+            if (E.menu.conTermino.includes(body.proteina)) {
+                const t = valor('termino');
+                if (!t) return alerta('Elige el término de la ' + body.proteina.toLowerCase() + '.', 'danger');
+                body.proteina += ' ' + t;
+            }
             body.complementos = [...document.querySelectorAll('input[name=comp]:checked')].map(i => i.value);
             body.sopa = valor('pipa') || '';
         }

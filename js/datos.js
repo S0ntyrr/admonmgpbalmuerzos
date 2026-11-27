@@ -44,9 +44,12 @@ const MENU_BASE = {
         4: ['Ajiaco', 'Mazamorra', 'Arroz', 'Patacón'],
         5: ['Ajiaco', 'Mazamorra', 'Verduras', 'Menudencias'],
     },
-    proteinas: ['Pechuga', 'Sobrebarriga', 'Carne Bien asada', 'Carne 3/4', 'Lomo'],
-    complementos: ['Arroz', 'Platano maduro', 'Ensalada'],
-    bebidas: ['Limonada natural', 'Limonada sin azúcar', 'Limonada de panela'],
+    proteinas: ['PECHUGA', 'CARNE', 'LOMO', 'SOBREBARRIGA', 'MOJARRA'],
+    conTermino: ['CARNE', 'LOMO'],          // proteínas en las que se elige el término
+    terminos: ['1/2', '3/4', '4/4'],
+    complementos: ['PATACON', 'PLATANO MADURO', 'YUCA', 'ARROZ', 'ENSALADA'],
+    completo: ['PATACON', 'ARROZ', 'ENSALADA'], // lo que marca el botón "Completo"
+    bebidas: ['LIMONADA NATURAL', 'LIMONADA SIN AZUCAR', 'LIMONADA CON AZUCAR', 'LIMONADA DE PANELA', 'GASEOSA'],
     horaCierre: '',
     cerradoFecha: '',
 };
@@ -61,8 +64,28 @@ function menuActual() {
     if (menuDoc) {
         Object.assign(m, menuDoc);
         m.sopasPorDia = Object.assign({}, MENU_BASE.sopasPorDia, menuDoc.sopasPorDia || {});
+        // Menús guardados antes de existir "término": "CARNE 3/4", "CARNE BIEN ASADA"... pasan a "CARNE"
+        if (!Array.isArray(menuDoc.conTermino)) {
+            const base = [];
+            for (const p of m.proteinas) {
+                const t = String(p).match(/^(.*?)\s+(BIEN ASAD[AO]|\d\/\d)$/i);
+                const n = (t ? t[1] : p).toUpperCase();
+                if (!base.includes(n)) base.push(n);
+            }
+            m.proteinas = base;
+            m.conTermino = MENU_BASE.conTermino.filter(p => base.includes(p));
+        }
+        if (!Array.isArray(menuDoc.completo)) m.completo = MENU_BASE.completo.filter(c => m.complementos.includes(c));
     }
+    m.conTermino = (m.conTermino || []).filter(p => m.proteinas.includes(p));
     return m;
+}
+
+/** "CARNE 3/4" -> ["CARNE", "3/4"]; "PECHUGA" -> ["PECHUGA", ""] */
+export function separarProteina(texto, m) {
+    const t = String(texto || '');
+    for (const p of (m.conTermino || [])) if (t.startsWith(p + ' ')) return [p, t.slice(p.length + 1)];
+    return [t, ''];
 }
 
 export function estado() {

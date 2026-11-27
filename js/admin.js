@@ -82,6 +82,9 @@ import { libroPedido, descargar } from './xlsx.js';
                 </label>`).join('');
             $('proteinas').value = m.proteinas.join(', ');
             $('complementos').value = m.complementos.join(', ');
+            $('con-termino').value = (m.conTermino || []).join(', ');
+            $('terminos-cfg').value = (m.terminos || []).join(', ');
+            $('completo').value = (m.completo || []).join(', ');
             $('bebidas').value = m.bebidas.join(', ');
             $('hora-cierre').value = m.horaCierre || '';
         }
@@ -110,9 +113,13 @@ import { libroPedido, descargar } from './xlsx.js';
         const proteinas = lista($('proteinas').value);
         if (!proteinas.length) return alerta('alerta', 'Escribe al menos una proteína.', 'danger');
         const hc = $('hora-cierre').value;
+        const complementos = lista($('complementos').value);
         accion(() => guardarMenu({
             sopasPorDia, proteinas,
-            complementos: lista($('complementos').value),
+            conTermino: lista($('con-termino').value).filter(p => proteinas.includes(p)),
+            terminos: lista($('terminos-cfg').value),
+            complementos,
+            completo: lista($('completo').value).filter(c => complementos.includes(c)),
             bebidas: lista($('bebidas').value),
             horaCierre: /^\d{2}:\d{2}$/.test(hc) ? hc : '',
         }), 'Menú guardado.').then(() => { menuCargado = false; }).catch(() => {});

@@ -29,7 +29,8 @@
     // Taza: una sola celda que ocupa PROTEINA + COMPLEMENTO + SOPA.
     function celdas(d) {
         if (d.tipo === 'taza') {
-            return { taza: `TAZA DE ${MAY(d.sopa)} + ${MAY(d.acomp || 'complementos')}`, bebida: MAY(d.bebida) };
+            const acomp = d.acomp === undefined ? 'complementos' : d.acomp;
+            return { taza: `TAZA DE ${MAY(d.sopa)}` + (acomp ? ` + ${MAY(acomp)}` : ''), bebida: MAY(d.bebida) };
         }
         return {
             proteina: MAY(d.proteina),
