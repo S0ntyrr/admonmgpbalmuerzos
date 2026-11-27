@@ -6,6 +6,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import {
     getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
+    EmailAuthProvider, reauthenticateWithCredential, updatePassword,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 const firebaseConfig = {
@@ -142,6 +143,13 @@ export function pisoDe(user) {
 }
 export const entrar = (piso, pin) => signInWithEmailAndPassword(auth, CORREOS[piso], pin);
 export const salir = () => signOut(auth);
+/** Cambia el PIN del piso con sesión abierta (Firebase pide mínimo 6 caracteres). */
+export async function cambiarPin(actual, nuevo) {
+    const u = auth.currentUser;
+    if (!u) throw Object.assign(new Error('Sin sesión'), { code: 'auth/no-user' });
+    await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, actual));
+    await updatePassword(u, nuevo);
+}
 
 export const guardarMenu = datos => setDoc(doc(db, 'config', 'menu'), datos, { merge: true });
 export const abrirPedidos = abierto => setDoc(doc(db, 'config', 'menu'), { cerradoFecha: abierto ? '' : hoy() }, { merge: true });

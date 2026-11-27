@@ -1,6 +1,6 @@
 import {
     escuchar, alCambiarSesion, pisoDe, entrar, salir as cerrarSesion,
-    guardarMenu, abrirPedidos, guardarPersonas, quitarPedido, borrarPedidosDeHoy,
+    guardarMenu, abrirPedidos, cambiarPin, guardarPersonas, quitarPedido, borrarPedidosDeHoy,
 } from './datos.js';
 import { libroPedido, descargar } from './xlsx.js';
 
@@ -104,6 +104,24 @@ import { libroPedido, descargar } from './xlsx.js';
     });
 
     $('btn-salir').addEventListener('click', () => cerrarSesion());
+
+    $('form-pin').addEventListener('submit', async e => {
+        e.preventDefault();
+        const actual = $('pin-actual').value, nuevo = $('pin-nuevo').value, rep = $('pin-repite').value;
+        if (!/^\d{6,}$/.test(nuevo)) return alerta('alerta-pin', 'El PIN nuevo debe tener al menos 6 números.', 'danger');
+        if (nuevo !== rep) return alerta('alerta-pin', 'Los dos PIN nuevos no coinciden.', 'danger');
+        const btn = e.submitter; if (btn) btn.disabled = true;
+        try {
+            await cambiarPin(actual, nuevo);
+            e.target.reset();
+            alerta('alerta-pin', 'PIN de ' + piso + ' cambiado. Desde ahora se entra con el nuevo.', 'success');
+        } catch (err) {
+            const c = err && err.code || '';
+            alerta('alerta-pin', /invalid|wrong-password|missing-password/.test(c) ? 'El PIN actual no es correcto.'
+                : c === 'auth/weak-password' ? 'El PIN nuevo es muy corto (mínimo 6).'
+                : c === 'auth/too-many-requests' ? 'Demasiados intentos. Espera un momento.' : 'No se pudo cambiar el PIN.', 'danger');
+        } finally { if (btn) btn.disabled = false; }
+    });
     $('btn-abrir').addEventListener('click', () => { const abrir = E.cerradoManual; accion(() => abrirPedidos(abrir), abrir ? 'Pedidos abiertos.' : 'Pedidos cerrados por hoy.').catch(() => {}); });
 
     $('form-menu').addEventListener('submit', e => {
