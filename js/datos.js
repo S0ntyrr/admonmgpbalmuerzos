@@ -53,7 +53,7 @@ const MENU_BASE = {
     bebidas: ['LIMONADA NATURAL', 'LIMONADA SIN AZUCAR', 'LIMONADA CON AZUCAR', 'LIMONADA DE PANELA', 'GASEOSA'],
     horaCierre: '',
     cerradoFecha: '',
-    // Almuerzo de cumpleaños (se solicita con anticipación y lo aprueba administración)
+    // Almuerzo de cumpleaños (se pide desde el día del cumpleaños hasta 8 días después; lo aprueba administración)
     cumple: {
         proteinas: ['FILETE DE PECHUGA GRATINADA', 'CHULETON DE CERDO', 'COLITA DE CUADRIL', 'MOJARRA', 'MIXTA 3 CARNES', 'PICAÑA',
             'PECHUGA GRATINADA', 'ENTRECOT', 'MIXTA 2 CARNES RES Y POLLO', 'COSTILLAS DE CERDO', 'PARRILLADA'],
@@ -63,9 +63,9 @@ const MENU_BASE = {
     },
 };
 
-export const DIAS_ANTICIPACION = 8; // días mínimos entre la solicitud y el almuerzo de cumpleaños
-export const VENTANA_CUMPLE = 7;    // el almuerzo puede ser hasta 7 días antes o después del cumpleaños
-export const AVISO_CUMPLE = 30;     // el botón aparece 30 días antes del cumpleaños
+export const VENTANA_CUMPLE = 8;    // días calendario después del cumpleaños en los que se puede pedir y tener el almuerzo
+export const AVISO_CUMPLE = 7;      // desde 7 días antes se muestra el aviso "desde el ... podrás pedirlo"
+export const DIAS_EXCEPCION = 14;   // con excepción de administración: cualquier día hábil de las próximas 2 semanas
 
 let menuDoc = null;
 let personas = [];
@@ -124,18 +124,15 @@ export function proximoCumple(mmdd, desde = hoy()) {
     return '';
 }
 
-/** Días hábiles (lunes a viernes) en los que se puede tener el almuerzo de ese cumpleaños. */
+/** Días hábiles (lunes a viernes) en los que se puede tener el almuerzo de ese cumpleaños:
+ *  desde el día del cumpleaños (o desde hoy, si ya pasó) hasta 8 días calendario después. */
 export function fechasPosibles(cumple, conExcepcion, desde = hoy()) {
     const out = [];
-    // Se pide con anticipación respecto al cumpleaños y también respecto al día del almuerzo
-    if (!conExcepcion && diasEntre(desde, cumple) < DIAS_ANTICIPACION) return out;
-    for (let i = -VENTANA_CUMPLE; i <= VENTANA_CUMPLE; i++) {
-        const f = sumarDias(cumple, i);
+    const ini = conExcepcion ? desde : (diasEntre(desde, cumple) > 0 ? cumple : desde);
+    const fin = conExcepcion ? sumarDias(desde, DIAS_EXCEPCION) : sumarDias(cumple, VENTANA_CUMPLE);
+    for (let f = ini; diasEntre(f, fin) >= 0; f = sumarDias(f, 1)) {
         const d = diaDe(f);
-        if (d === 0 || d === 6) continue;
-        const faltan = diasEntre(desde, f);
-        if (faltan < 0 || (!conExcepcion && faltan < DIAS_ANTICIPACION)) continue;
-        out.push(f);
+        if (d !== 0 && d !== 6) out.push(f);
     }
     return out;
 }

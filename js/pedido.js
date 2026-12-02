@@ -1,8 +1,8 @@
 import {
     escuchar, estado, guardarPedido, cancelarPedido, ahora, separarProteina,
     proximoCumple, fechasPosibles, diasEntre, diaSemana, idSolicitud, solicitarCumple, cancelarSolicitud,
-    DIAS_ANTICIPACION, AVISO_CUMPLE,
-} from './datos.js?v=5';
+    VENTANA_CUMPLE, AVISO_CUMPLE,
+} from './datos.js?v=6';
 
 (function () {
     const { esc, ordenados, resumen, fechaCorta, DIAS, ORDEN_SEMANA } = window.Listado;
@@ -129,27 +129,36 @@ import {
     function datosCumple() {
         const mmdd = E.cumples.fechas[persona];
         if (!persona || !mmdd) return null;
-        const cumple = proximoCumple(mmdd, E.fecha);
-        if (!cumple) return null;
-        const sol = E.solicitudes[idSolicitud(cumple, persona)] || null;
         const excepcion = !!E.cumples.excepciones[persona];
-        return { cumple, sol, excepcion, faltan: diasEntre(E.fecha, cumple), fechas: fechasPosibles(cumple, excepcion, E.fecha) };
+        let cumple = proximoCumple(mmdd, E.fecha);
+        if (!cumple) return null;
+        // Con excepción se toma el último cumpleaños que ya pasó
+        if (excepcion && diasEntre(E.fecha, cumple) > 0) cumple = (Number(cumple.slice(0, 4)) - 1) + cumple.slice(4);
+        // Hoy solo se puede elegir si los pedidos del día siguen abiertos
+        const fechasP = fechasPosibles(cumple, excepcion, E.fecha).filter(f => f !== E.fecha || E.abierto);
+        const sol = E.solicitudes[idSolicitud(fechasP[0] || cumple, persona)] || E.solicitudes[idSolicitud(cumple, persona)] || null;
+        return { cumple, sol, excepcion, faltan: diasEntre(E.fecha, cumple), fechas: fechasP };
     }
 
     function renderCumple() {
         const c = datosCumple();
         const card = $('cumple-card');
         // El botón se muestra desde 30 días antes; si ya hay solicitud, siempre se ve su estado
-        if (!c || (!c.sol && c.faltan > AVISO_CUMPLE)) { card.hidden = true; editandoCumple = false; return; }
+        if (!c || (!c.sol && !c.excepcion && c.faltan > AVISO_CUMPLE)) { card.hidden = true; editandoCumple = false; return; }
         card.hidden = false;
         const { sol } = c;
-        const puede = c.fechas.length > 0;
+        const antes = c.faltan > 0 && !c.excepcion;          // todavía no es su cumpleaños
+        const puede = !antes && c.fechas.length > 0;
         let html = `Tu cumpleaños es el <strong>${esc(fechaLarga(c.cumple))}</strong>. `;
         let badge = '';
         if (!sol) {
-            html += puede
-                ? `Solicítalo con mínimo <strong>${DIAS_ANTICIPACION} días</strong> de anticipación; administración lo aprueba.`
-                : 'Ya no estás a tiempo para solicitarlo (se pide con ' + DIAS_ANTICIPACION + ' días de anticipación). Comunícate con administración.';
+            html += c.excepcion && puede
+                ? `Administración te habilitó para pedirlo fuera del plazo, hasta el <strong>${esc(fechaLarga(c.fechas[c.fechas.length - 1]))}</strong>.`
+                : antes
+                ? `Desde ese día y hasta ${VENTANA_CUMPLE} días después podrás pedir tu almuerzo de cumpleaños.`
+                : puede
+                    ? `Puedes pedirlo hasta el <strong>${esc(fechaLarga(c.fechas[c.fechas.length - 1]))}</strong>; administración lo aprueba.`
+                    : 'Ya pasaron los ' + VENTANA_CUMPLE + ' días para pedirlo. Comunícate con administración.';
         } else {
             const menu = esc(window.Listado.resumen(Object.assign({}, sol, { tipo: 'plato' })));
             html += `Almuerzo para el <strong>${esc(fechaLarga(sol.fecha))}</strong>: ${menu}.`;
@@ -158,7 +167,7 @@ import {
             if (sol.estado === 'rechazada') {
                 badge = '<span class="badge badge-danger">Rechazado</span>';
                 if (sol.motivo) html += ` <br><em>Motivo: ${esc(sol.motivo)}</em>`;
-                if (!puede) html += ' <br>Ya no estás a tiempo para volver a solicitarlo.';
+                if (!puede) html += ' <br>Ya pasó el plazo para volver a solicitarlo.';
             }
         }
         $('cumple-badge').innerHTML = badge;
@@ -181,7 +190,7 @@ import {
         const sol = c.sol;
         const [base, termino] = separarProteina(sol ? sol.proteina : '', mc);
         $('c-fecha').innerHTML = c.fechas.map(f =>
-            `<option value="${f}" ${(sol ? sol.fecha === f : f === c.cumple) ? 'selected' : ''}>${esc(fechaLarga(f))}${f === c.cumple ? ' (tu cumpleaños)' : ''}</option>`).join('');
+            `<option value="${f}" ${sol && sol.fecha === f ? 'selected' : ''}>${esc(fechaLarga(f))}${f === c.cumple ? ' (tu cumpleaños)' : ''}${f === E.fecha ? ' (hoy)' : ''}</option>`).join('');
         $('c-proteinas').innerHTML = mc.proteinas.map(p => opcion('radio', 'c-proteina', p, p, base === p)).join('');
         $('c-terminos').innerHTML = E.menu.terminos.map(t =>
             `<label class="choice"><input type="radio" name="c-termino" value="${esc(t)}" ${termino === t ? 'checked' : ''}><span>${esc(t)}${NOTA_TERMINO[t] ? `<small>${NOTA_TERMINO[t]}</small>` : ''}</span></label>`).join('');
@@ -236,7 +245,7 @@ import {
         } catch (err) {
             console.error(err);
             alerta(err && err.code === 'permission-denied'
-                ? `No se pudo enviar: debe ser con mínimo ${DIAS_ANTICIPACION} días de anticipación y una sola vez al año.`
+                ? `No se pudo enviar: se pide desde el día del cumpleaños hasta ${VENTANA_CUMPLE} días después, una sola vez al año.`
                 : 'No hay conexión. Intenta de nuevo.', 'danger');
         } finally { if (btn) btn.disabled = false; }
     });

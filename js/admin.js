@@ -2,8 +2,8 @@ import {
     escuchar, alCambiarSesion, pisoDe, entrar, salir as cerrarSesion,
     guardarMenu, abrirPedidos, cambiarPin, guardarPersonas, quitarPedido, borrarPedidosDeHoy,
     guardarCumples, fijarExcepcion, resolverSolicitud, borrarSolicitud, proximoCumple, diaSemana, diasEntre,
-} from './datos.js?v=5';
-import { libroPedido, descargar } from './xlsx.js?v=5';
+} from './datos.js?v=6';
+import { libroPedido, descargar } from './xlsx.js?v=6';
 
 (function () {
     const { esc, ordenados, celdas, fechaCorta, DIAS, ORDEN_SEMANA, TITULO, ENCABEZADOS } = window.Listado;
@@ -117,7 +117,7 @@ import { libroPedido, descargar } from './xlsx.js?v=5';
         const est = { pendiente: '<span class="badge badge-warning">Pendiente</span>', aprobada: '<span class="badge badge-success">Aprobada</span>', rechazada: '<span class="badge badge-danger">Rechazada</span>' };
         $('tabla-sol').innerHTML = visibles.length ? visibles.map(s => {
             const mmdd = E.cumples.fechas[s.persona] || '';
-            const anticip = s.creada ? diasEntre(s.creada.slice(0, 10), s.fecha) : '';
+            const anticip = '';
             const menu = window.Listado.resumen(Object.assign({}, s, { tipo: 'plato' }));
             const acciones = s.estado === 'pendiente'
                 ? `<div class="actions-row"><button class="btn btn-primary btn-sm" data-aprobar="${esc(s.id)}">Aprobar</button>
@@ -130,7 +130,7 @@ import { libroPedido, descargar } from './xlsx.js?v=5';
                 <td>${esc(menu)}</td><td>${est[s.estado] || ''}</td><td>${acciones}</td></tr>`;
         }).join('') : '<tr><td colspan="5" class="muted">No hay solicitudes de cumpleaños.</td></tr>';
 
-        // Excepciones (permitir solicitar sin los 8 días de anticipación)
+        // Excepciones (permitir solicitar fuera de los 8 días después del cumpleaños)
         const exc = Object.keys(E.cumples.excepciones || {});
         $('excepciones').innerHTML = exc.length ? exc.map(p =>
             `<span class="badge badge-info">${esc(p)} <button type="button" class="chip-x" data-quitar-exc="${esc(p)}" title="Quitar">✕</button></span>`).join(' ') : '<small class="muted">Ninguna.</small>';
@@ -276,7 +276,7 @@ import { libroPedido, descargar } from './xlsx.js?v=5';
     $('btn-exc').addEventListener('click', () => {
         const p = $('exc-persona').value;
         if (!p) return alerta('alerta', 'Elige la persona.', 'danger');
-        accion(() => fijarExcepcion(p, true), `${p} ya puede solicitar su almuerzo de cumpleaños sin los días de anticipación.`).catch(() => {});
+        accion(() => fijarExcepcion(p, true), `${p} ya puede solicitar su almuerzo de cumpleaños fuera del plazo (cualquier día hábil de las próximas 2 semanas).`).catch(() => {});
     });
     $('excepciones').addEventListener('click', e => {
         const b = e.target.closest('[data-quitar-exc]');
