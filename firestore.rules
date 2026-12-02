@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function esAdmin() {
+      return request.auth != null
+        && request.auth.token.email in ['piso1@admonmgpbalmuerzos.app', 'piso2@admonmgpbalmuerzos.app'];
+    }
+    function cfg(nombre) {
+      return get(/databases/$(database)/documents/config/$(nombre)).data;
+    }
+
+    // Menú, personas y fechas de cumpleaños: todos leen, solo los pisos editan
+    match /config/{documento} {
+      allow read: if true;
+      allow write: if esAdmin();
+    }
+
+    // Pedidos normales del día
+    match /dias/{fecha}/pedidos/{persona} {
+      allow read, delete: if true;
+      allow create, update: if esAdmin() || (
+        persona in cfg('personas').lista
+        && request.resource.data.keys().hasOnly(['tipo', 'proteina', 'complementos', 'sopa', 'acomp', 'bebida', 'hora'])
+        && request.resource.data.tipo in ['plato', 'taza']
+        && cfg('menu').get('cerradoFecha', '') != fecha
+      );
+    }
+
+    // Solicitudes de almuerzo de cumpleaños: una por persona al año (id = AÑO__Nombre)
+    match /solicitudes/{id} {
+      function nueva() { return request.resource.data; }
+      function aTiempo() {
+        return nueva().fechaTs > request.time + duration.value(7, 'd')
+          || (cfg('cumples').get('excepciones', {}).get(nueva().persona, false) == true
+              && nueva().fechaTs > request.time - duration.value(1, 'd'));
+      }
+      function valida() {
+        return nueva().keys().hasOnly(['persona', 'fecha', 'fechaTs', 'proteina', 'complementos', 'sopa', 'bebida', 'estado', 'creada'])
+          && nueva().persona in cfg('personas').lista
+          && nueva().persona in cfg('cumples').fechas
+          && id == nueva().fecha.split('-')[0] + '__' + nueva().persona
+          && nueva().estado == 'pendiente'
+          && nueva().fechaTs is timestamp
+          && aTiempo();
+      }
+      allow read: if true;
+      allow write: if esAdmin();                       // aprobar, rechazar, borrar
+      allow create: if valida();                       // la persona solicita
+      allow update: if resource.data.estado in ['pendiente', 'rechazada'] && valida(); // corrige o vuelve a pedir
+      allow delete: if resource.data.estado == 'pendiente';                          // cancela mientras está pendiente
+    }
+  }
+}

@@ -8,7 +8,9 @@
 
     const minus = s => String(s || '').toLocaleLowerCase('es');
     // Texto del listado en MAYÚSCULAS y sin tildes (como el formato del Excel)
-    const MAY = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+    // (la Ñ se conserva: PICAÑA)
+    const MAY = s => String(s || '').split(/[ñÑ]/).map(p => p.normalize('NFD').replace(/[\u0300-\u036f]/g, '')).join('Ñ')
+        .toUpperCase().replace(/\s+/g, ' ').trim();
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     function fechaCorta(iso) {
@@ -33,6 +35,7 @@
             return { taza: `TAZA DE ${MAY(d.sopa)}` + (acomp ? ` + ${MAY(acomp)}` : ''), bebida: MAY(d.bebida) };
         }
         return {
+            cumple: d.tipo === 'cumple',
             proteina: MAY(d.proteina),
             complemento: (d.complementos || []).map(MAY).join(' + '),
             sopa: d.sopa ? `PIPA DE ${MAY(d.sopa)}` : '',
@@ -42,7 +45,7 @@
 
     function resumen(d) {
         const c = celdas(d);
-        return [c.taza || c.proteina, c.complemento, c.sopa, c.bebida].filter(Boolean).join(' · ');
+        return (c.cumple ? '🎂 CUMPLEAÑOS · ' : '') + [c.taza || c.proteina, c.complemento, c.sopa, c.bebida].filter(Boolean).join(' · ');
     }
 
     // Conexión en vivo con el servidor (solo navegador)

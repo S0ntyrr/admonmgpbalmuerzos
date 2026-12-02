@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Administrar almuerzos · Gran Parrilla Boyacense</title>
     <link rel="icon" href="img/logo-icon.png">
-    <link rel="stylesheet" href="css/app.css?v=4">
+    <link rel="stylesheet" href="css/app.css?v=5">
 </head>
 <body>
 <header class="top-nav">
@@ -64,6 +64,7 @@
         <div class="card stat-card stat-new"><span>Faltan por pedir</span><strong id="k-faltan">0</strong></div>
         <div class="card stat-card stat-progress"><span>Hoy es</span><strong id="k-dia">—</strong></div>
         <div class="card stat-card"><span>Estado</span><strong id="k-estado">—</strong></div>
+        <a class="card stat-card stat-cumple" href="#sec-cumples"><span>🎂 Cumpleaños por aprobar</span><strong id="k-cumples">0</strong></a>
     </div>
 
     <section class="card top-gap">
@@ -87,6 +88,30 @@
             </table>
         </div>
         <p class="muted top-gap" id="faltan"></p>
+    </section>
+
+    <section class="card top-gap" id="sec-cumples">
+        <div class="section-heading">
+            <div>
+                <h2>🎂 Solicitudes de cumpleaños</h2>
+                <small>Se piden con mínimo 8 días de anticipación, una vez al año. Al aprobarla, sale sola en el listado de ese día.</small>
+            </div>
+            <span class="badge" id="sol-pendientes"></span>
+        </div>
+        <div class="table-wrapper">
+            <table class="tabla-sol">
+                <thead><tr><th>Persona</th><th>Fecha del almuerzo</th><th>Menú</th><th>Estado</th><th>Acción</th></tr></thead>
+                <tbody id="tabla-sol"></tbody>
+            </table>
+        </div>
+        <div class="top-gap">
+            <strong>Excepción:</strong> <small class="muted">permite a una persona solicitar aunque falten menos de 8 días (se quita sola al aprobar).</small>
+            <div class="actions-row top-gap">
+                <select id="exc-persona" class="select-corto"></select>
+                <button class="btn btn-secondary btn-sm" id="btn-exc" type="button">Permitir</button>
+                <span id="excepciones"></span>
+            </div>
+        </div>
     </section>
 
     <div class="grid grid-2 top-gap">
@@ -113,6 +138,19 @@
                 </label>
                 <label>Bebidas <small>(separadas por coma)</small>
                     <input type="text" id="bebidas">
+                </label>
+                <h2 class="top-gap">🎂 Menú de cumpleaños</h2>
+                <label>Proteínas de cumpleaños <small>(separadas por coma)</small>
+                    <input type="text" id="cumple-proteinas">
+                </label>
+                <label>Proteínas de cumpleaños que piden término <small>(separadas por coma)</small>
+                    <input type="text" id="cumple-con-termino">
+                </label>
+                <label>Complementos de cumpleaños <small>(separados por coma)</small>
+                    <input type="text" id="cumple-complementos">
+                </label>
+                <label>Bebidas de cumpleaños <small>(separadas por coma)</small>
+                    <input type="text" id="cumple-bebidas">
                 </label>
                 <label>Hora de cierre diaria <small>(opcional)</small>
                     <input type="time" id="hora-cierre">
@@ -144,6 +182,19 @@
         </section>
 
         <section class="card">
+            <h2>🎂 Fechas de cumpleaños</h2>
+            <p class="muted">Una persona por línea: <strong>Nombre exacto – DD/MM</strong> (ej. <code>Juan Pérez – 25/03</code>). Solo quien tenga fecha verá el botón de cumpleaños.</p>
+            <form id="form-cumples" class="stack">
+                <textarea id="cumples" rows="12" class="mono" placeholder="Nombre – DD/MM"></textarea>
+                <p class="muted" id="proximos-cumples"></p>
+                <p class="muted" id="sin-cumple"></p>
+                <div class="actions-row">
+                    <button class="btn btn-primary">Guardar fechas</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
             <h2>Personas</h2>
             <p class="muted">Un nombre por línea, escrito <strong>exactamente</strong> como debe salir en el listado. El orden de esta lista es el orden del listado.</p>
             <form id="form-personas" class="stack">
@@ -158,7 +209,7 @@
 
 <footer class="foot">Gran Parrilla Boyacense · Est. 1997</footer>
 
-<script src="js/listado.js?v=4"></script>
-<script type="module" src="js/admin.js?v=4"></script>
+<script src="js/listado.js?v=5"></script>
+<script type="module" src="js/admin.js?v=5"></script>
 </body>
 </html>

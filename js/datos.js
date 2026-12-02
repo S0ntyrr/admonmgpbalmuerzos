@@ -2,7 +2,7 @@
 // la seguridad la dan las reglas de Firestore y el inicio de sesión de cada piso.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
-    getFirestore, doc, collection, onSnapshot, setDoc, deleteDoc, getDocs, writeBatch,
+    getFirestore, doc, collection, onSnapshot, setDoc, deleteDoc, getDocs, writeBatch, updateDoc, deleteField, Timestamp,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import {
     getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
@@ -53,12 +53,26 @@ const MENU_BASE = {
     bebidas: ['LIMONADA NATURAL', 'LIMONADA SIN AZUCAR', 'LIMONADA CON AZUCAR', 'LIMONADA DE PANELA', 'GASEOSA'],
     horaCierre: '',
     cerradoFecha: '',
+    // Almuerzo de cumpleaños (se solicita con anticipación y lo aprueba administración)
+    cumple: {
+        proteinas: ['FILETE DE PECHUGA GRATINADA', 'CHULETON DE CERDO', 'COLITA DE CUADRIL', 'MOJARRA', 'MIXTA 3 CARNES', 'PICAÑA',
+            'PECHUGA GRATINADA', 'ENTRECOT', 'MIXTA 2 CARNES RES Y POLLO', 'COSTILLAS DE CERDO', 'PARRILLADA'],
+        conTermino: ['COLITA DE CUADRIL', 'MIXTA 3 CARNES', 'PICAÑA', 'ENTRECOT', 'MIXTA 2 CARNES RES Y POLLO', 'PARRILLADA'],
+        complementos: ['PAPA FRANCESA', 'PATACON', 'PLATANO MADURO', 'ARROZ', 'ENSALADA', 'PAPA CRIOLLA', 'PAPA SALADA', 'PAPA CHORREADA', 'YUCA'],
+        bebidas: ['LIMONADA DE PANELA', 'LIMONADA NATURAL'],
+    },
 };
+
+export const DIAS_ANTICIPACION = 8; // días mínimos entre la solicitud y el almuerzo de cumpleaños
+export const VENTANA_CUMPLE = 7;    // el almuerzo puede ser hasta 7 días antes o después del cumpleaños
+export const AVISO_CUMPLE = 30;     // el botón aparece 30 días antes del cumpleaños
 
 let menuDoc = null;
 let personas = [];
 let pedidos = {};
-const listo = { menu: false, personas: false, pedidos: false };
+let cumples = { fechas: {}, excepciones: {} };
+let solicitudes = {};
+const listo = { menu: false, personas: false, pedidos: false, cumples: false, solicitudes: false };
 
 function menuActual() {
     const m = JSON.parse(JSON.stringify(MENU_BASE));
@@ -77,7 +91,9 @@ function menuActual() {
             m.conTermino = MENU_BASE.conTermino.filter(p => base.includes(p));
         }
         if (!Array.isArray(menuDoc.completo)) m.completo = MENU_BASE.completo.filter(c => m.complementos.includes(c));
+        m.cumple = Object.assign({}, MENU_BASE.cumple, menuDoc.cumple || {});
     }
+    m.cumple.conTermino = (m.cumple.conTermino || []).filter(p => m.cumple.proteinas.includes(p));
     m.conTermino = (m.conTermino || []).filter(p => m.proteinas.includes(p));
     return m;
 }
@@ -89,6 +105,43 @@ export function separarProteina(texto, m) {
     return [t, ''];
 }
 
+// ---------- Fechas para el cumpleaños ----------
+export const isoDe = date => date.toISOString().slice(0, 10);       // Date (UTC) -> 'YYYY-MM-DD'
+export const fechaUTC = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+export const sumarDias = (iso, n) => { const d = fechaUTC(iso); d.setUTCDate(d.getUTCDate() + n); return isoDe(d); };
+export const diasEntre = (a, b) => Math.round((fechaUTC(b) - fechaUTC(a)) / 86400000);
+export const diaSemana = diaDe;
+
+/** Próximo cumpleaños (YYYY-MM-DD) cuya ventana aún no termina. mmdd = 'MM-DD'. */
+export function proximoCumple(mmdd, desde = hoy()) {
+    if (!/^\d{2}-\d{2}$/.test(mmdd || '')) return '';
+    const y = Number(desde.slice(0, 4));
+    for (const a of [y - 1, y, y + 1]) {
+        let f = `${a}-${mmdd}`;
+        if (mmdd === '02-29' && isoDe(fechaUTC(f)).slice(5) !== '02-29') f = `${a}-02-28`;
+        if (diasEntre(desde, sumarDias(f, VENTANA_CUMPLE)) >= 0) return f;
+    }
+    return '';
+}
+
+/** Días hábiles (lunes a viernes) en los que se puede tener el almuerzo de ese cumpleaños. */
+export function fechasPosibles(cumple, conExcepcion, desde = hoy()) {
+    const out = [];
+    // Se pide con anticipación respecto al cumpleaños y también respecto al día del almuerzo
+    if (!conExcepcion && diasEntre(desde, cumple) < DIAS_ANTICIPACION) return out;
+    for (let i = -VENTANA_CUMPLE; i <= VENTANA_CUMPLE; i++) {
+        const f = sumarDias(cumple, i);
+        const d = diaDe(f);
+        if (d === 0 || d === 6) continue;
+        const faltan = diasEntre(desde, f);
+        if (faltan < 0 || (!conExcepcion && faltan < DIAS_ANTICIPACION)) continue;
+        out.push(f);
+    }
+    return out;
+}
+
+export const idSolicitud = (fecha, persona) => fecha.slice(0, 4) + '__' + persona;
+
 export function estado() {
     const f = hoy();
     const d = diaDe(f);
@@ -96,19 +149,37 @@ export function estado() {
     const finDeSemana = d === 0 || d === 6;
     const cerradoManual = m.cerradoFecha === f;
     const abierto = !finDeSemana && !cerradoManual && !(m.horaCierre && ahora() >= m.horaCierre);
+    // Los almuerzos de cumpleaños aprobados para hoy entran solos al listado del día
+    const todos = Object.assign({}, pedidos);
+    for (const s of Object.values(solicitudes)) {
+        if (s.estado === 'aprobada' && s.fecha === f) {
+            todos[s.persona] = { tipo: 'cumple', proteina: s.proteina, complementos: s.complementos || [], sopa: s.sopa || '', bebida: s.bebida || '' };
+        }
+    }
     return {
         fecha: f, dia: d, finDeSemana, hora: ahora(), sopasHoy: m.sopasPorDia[d] || [],
-        menu: m, abierto, cerradoManual, personas, pedidos,
+        menu: m, abierto, cerradoManual, personas, pedidos: todos, cumples, solicitudes,
     };
 }
 
 /** Escucha los cambios en vivo y llama alRecibir(estado) cada vez que algo cambia. */
 export function escuchar(alRecibir, alError) {
-    const emitir = () => { if (listo.menu && listo.personas && listo.pedidos) alRecibir(estado()); };
+    const emitir = () => { if (Object.values(listo).every(Boolean)) alRecibir(estado()); };
     const err = e => { console.error(e); if (alError) alError(e); };
 
     onSnapshot(doc(db, 'config', 'menu'), s => { menuDoc = s.exists() ? s.data() : null; listo.menu = true; emitir(); }, err);
     onSnapshot(doc(db, 'config', 'personas'), s => { personas = s.exists() ? (s.data().lista || []) : []; listo.personas = true; emitir(); }, err);
+    onSnapshot(doc(db, 'config', 'cumples'), s => {
+        const c = s.exists() ? s.data() : {};
+        cumples = { fechas: c.fechas || {}, excepciones: c.excepciones || {} };
+        listo.cumples = true; emitir();
+    }, err);
+    onSnapshot(collection(db, 'solicitudes'), qs => {
+        const o = {};
+        qs.forEach(d => { o[d.id] = Object.assign({ id: d.id }, d.data()); });
+        solicitudes = o;
+        listo.solicitudes = true; emitir();
+    }, err);
 
     let fechaSub = null;
     let cancelar = null;
@@ -135,6 +206,17 @@ export function escuchar(alRecibir, alError) {
 export const guardarPedido = (persona, pedido) => setDoc(doc(db, 'dias', hoy(), 'pedidos', persona), pedido);
 export const cancelarPedido = persona => deleteDoc(doc(db, 'dias', hoy(), 'pedidos', persona));
 
+// ---------- Cumpleaños ----------
+/** La persona envía (o corrige) su solicitud. Queda pendiente hasta que administración la apruebe. */
+export function solicitarCumple(s) {
+    return setDoc(doc(db, 'solicitudes', idSolicitud(s.fecha, s.persona)), {
+        persona: s.persona, fecha: s.fecha, fechaTs: Timestamp.fromDate(new Date(s.fecha + 'T05:00:00Z')),
+        proteina: s.proteina, complementos: s.complementos, sopa: s.sopa, bebida: s.bebida,
+        estado: 'pendiente', creada: new Date().toISOString(),
+    });
+}
+export const cancelarSolicitud = id => deleteDoc(doc(db, 'solicitudes', id));
+
 // ---------- Administración ----------
 export const alCambiarSesion = cb => onAuthStateChanged(auth, cb);
 export function pisoDe(user) {
@@ -150,6 +232,17 @@ export async function cambiarPin(actual, nuevo) {
     await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, actual));
     await updatePassword(u, nuevo);
 }
+
+export const guardarCumples = fechas => setDoc(doc(db, 'config', 'cumples'), { fechas, excepciones: cumples.excepciones });
+export const fijarExcepcion = (persona, si) => setDoc(doc(db, 'config', 'cumples'), { excepciones: { [persona]: si ? true : deleteField() } }, { merge: true });
+export async function resolverSolicitud(sol, aprobar, piso, motivo) {
+    await updateDoc(doc(db, 'solicitudes', sol.id), {
+        estado: aprobar ? 'aprobada' : 'rechazada', motivo: aprobar ? '' : (motivo || ''),
+        resueltaPor: piso, resuelta: new Date().toISOString(),
+    });
+    if (cumples.excepciones[sol.persona]) await fijarExcepcion(sol.persona, false);
+}
+export const borrarSolicitud = id => deleteDoc(doc(db, 'solicitudes', id));
 
 export const guardarMenu = datos => setDoc(doc(db, 'config', 'menu'), datos, { merge: true });
 export const abrirPedidos = abierto => setDoc(doc(db, 'config', 'menu'), { cerradoFecha: abierto ? '' : hoy() }, { merge: true });

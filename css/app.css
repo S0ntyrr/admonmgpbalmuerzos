@@ -340,3 +340,18 @@ tr:hover td { background: rgba(249, 241, 230, .45); }
 .termino-titulo { display: block; font-weight: 800; font-size: .85rem; color: #6d3911; margin-bottom: .5rem; }
 .complemento-acciones { margin-bottom: .6rem; gap: .4rem; }
 .complemento-acciones small { color: var(--muted); font-size: .78rem; }
+
+/* ---------- Cumpleaños ---------- */
+.cumple-card { border-color: #ecc79b; background: linear-gradient(180deg, #fffdfa, #fdf0df); }
+.cumple-texto { margin: 0 0 .7rem; line-height: 1.45; }
+.stat-cumple { color: inherit; }
+.stat-cumple strong { color: #b4532a; }
+.tabla-sol { min-width: 820px; }
+.tabla-sol td { vertical-align: top; }
+.tabla-sol .actions-row { flex-wrap: nowrap; }
+.tabla-sol input.motivo { width: 170px; padding: .35rem .55rem; font-size: .84rem; }
+.select-corto { width: auto; min-width: 220px; }
+.chip-x { border: 0; background: transparent; cursor: pointer; color: inherit; padding: 0 0 0 .3rem; font-weight: 700; }
+.tabla-pedido tr.fila-cumple td { background: #fdf0df; }
+.tabla-pedido tr.fila-cumple td small { color: #b4532a; font-weight: 700; }
+#nota-cumple-hoy { margin: 0; }

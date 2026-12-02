@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Pedir almuerzo · Gran Parrilla Boyacense</title>
     <link rel="icon" href="img/logo-icon.png">
-    <link rel="stylesheet" href="css/app.css?v=4">
+    <link rel="stylesheet" href="css/app.css?v=5">
 </head>
 <body>
 <header class="top-nav">
@@ -40,15 +40,59 @@
     <div id="alerta" class="alert" hidden></div>
 
     <div class="grid grid-main top-gap">
+        <div class="stack">
+        <section class="card">
+            <label>Tu nombre
+                <select id="persona">
+                    <option value="">— Selecciona tu nombre —</option>
+                </select>
+            </label>
+        </section>
+
+        <section class="card cumple-card" id="cumple-card" hidden>
+            <div class="section-heading">
+                <h2>🎂 Almuerzo de cumpleaños</h2>
+                <span id="cumple-badge"></span>
+            </div>
+            <p class="cumple-texto" id="cumple-texto"></p>
+            <div class="actions-row">
+                <button class="btn btn-primary" id="btn-cumple-abrir" type="button">🎂 Solicitar almuerzo de cumpleaños</button>
+                <button class="btn btn-ghost" id="btn-cumple-cancelar" type="button" hidden>Cancelar solicitud</button>
+            </div>
+            <form id="form-cumple" class="stack top-gap" autocomplete="off" hidden>
+                <label>¿Qué día quieres tu almuerzo?
+                    <select id="c-fecha"></select>
+                </label>
+                <fieldset class="form-fieldset">
+                    <legend>Proteína</legend>
+                    <div class="choice-grid" id="c-proteinas"></div>
+                    <div class="termino-box" id="c-fs-termino" hidden>
+                        <span class="termino-titulo">Término de la carne</span>
+                        <div class="choice-grid" id="c-terminos"></div>
+                    </div>
+                </fieldset>
+                <fieldset class="form-fieldset">
+                    <legend>Complementos <small>(los que quieras)</small></legend>
+                    <div class="choice-grid" id="c-complementos"></div>
+                </fieldset>
+                <fieldset class="form-fieldset">
+                    <legend>Sopa <small>(pipa, según el día elegido)</small></legend>
+                    <div class="choice-grid" id="c-pipas"></div>
+                </fieldset>
+                <fieldset class="form-fieldset">
+                    <legend>Bebida</legend>
+                    <div class="choice-grid choice-2" id="c-bebidas"></div>
+                </fieldset>
+                <div class="actions-row">
+                    <button class="btn btn-primary" type="submit">Enviar solicitud</button>
+                    <button class="btn btn-ghost" id="btn-cumple-cerrar" type="button">Cerrar</button>
+                </div>
+            </form>
+        </section>
+
         <section class="card">
             <h2>Registrar mi almuerzo</h2>
             <form id="form-pedido" class="stack" autocomplete="off">
-                <label>Tu nombre
-                    <select id="persona" required>
-                        <option value="">— Selecciona tu nombre —</option>
-                    </select>
-                </label>
-
                 <fieldset class="plain stack" id="fs-todo">
                     <fieldset class="form-fieldset">
                         <legend>¿Qué vas a pedir?</legend>
@@ -102,12 +146,14 @@
                     </fieldset>
                 </fieldset>
 
+                <p class="alert alert-success" id="nota-cumple-hoy" hidden>🎂 ¡Feliz cumpleaños! Hoy tienes tu almuerzo de cumpleaños aprobado; ya está en el listado.</p>
                 <div class="actions-row">
                     <button class="btn btn-primary" id="btn-guardar" type="submit">Registrar almuerzo</button>
                     <button class="btn btn-ghost" id="btn-cancelar" type="button" hidden>No voy a almorzar hoy</button>
                 </div>
             </form>
         </section>
+        </div>
 
         <aside class="card">
             <div class="section-heading">
@@ -122,7 +168,7 @@
 
 <footer class="foot">Gran Parrilla Boyacense · Est. 1997</footer>
 
-<script src="js/listado.js?v=4"></script>
-<script type="module" src="js/pedido.js?v=4"></script>
+<script src="js/listado.js?v=5"></script>
+<script type="module" src="js/pedido.js?v=5"></script>
 </body>
 </html>

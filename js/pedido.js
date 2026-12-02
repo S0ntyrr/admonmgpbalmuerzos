@@ -1,4 +1,8 @@
-import { escuchar, estado, guardarPedido, cancelarPedido, ahora, separarProteina } from './datos.js';
+import {
+    escuchar, estado, guardarPedido, cancelarPedido, ahora, separarProteina,
+    proximoCumple, fechasPosibles, diasEntre, diaSemana, idSolicitud, solicitarCumple, cancelarSolicitud,
+    DIAS_ANTICIPACION, AVISO_CUMPLE,
+} from './datos.js?v=5';
 
 (function () {
     const { esc, ordenados, resumen, fechaCorta, DIAS, ORDEN_SEMANA } = window.Listado;
@@ -12,6 +16,8 @@ import { escuchar, estado, guardarPedido, cancelarPedido, ahora, separarProteina
     let firmaForm = '';
     let firmaPersonas = '';
     let firmaSemana = '';
+    let firmaCumple = '';
+    let editandoCumple = false;
     let persona = guardado.get();
 
     function alerta(texto, tipo) {
@@ -28,7 +34,8 @@ import { escuchar, estado, guardarPedido, cancelarPedido, ahora, separarProteina
 
     function render() {
         const m = E.menu;
-        const mio = E.pedidos[persona];
+        const cumpleHoy = !!(E.pedidos[persona] && E.pedidos[persona].tipo === 'cumple');
+        const mio = cumpleHoy ? null : E.pedidos[persona];
         const nombreDia = DIAS[E.dia];
 
         // Cabecera: el día se detecta solo
@@ -68,10 +75,14 @@ import { escuchar, estado, guardarPedido, cancelarPedido, ahora, separarProteina
         const ff = JSON.stringify([m, E.sopasHoy, persona, mio && mio.hora]);
         if (ff !== firmaForm) { firmaForm = ff; llenarFormulario(m, mio); }
 
-        $('fs-todo').disabled = !E.abierto;
-        $('btn-guardar').disabled = !E.abierto;
+        $('fs-todo').disabled = !E.abierto || cumpleHoy;
+        $('btn-guardar').disabled = !E.abierto || cumpleHoy;
+        $('btn-guardar').hidden = cumpleHoy;
+        $('nota-cumple-hoy').hidden = !cumpleHoy;
         $('btn-guardar').textContent = mio ? 'Actualizar mi almuerzo' : 'Registrar almuerzo';
         $('btn-cancelar').hidden = !(mio && E.abierto);
+
+        renderCumple();
 
         // Pedidos de hoy
         const lista = ordenados(E.pedidos, E.personas);
@@ -111,6 +122,131 @@ import { escuchar, estado, guardarPedido, cancelarPedido, ahora, separarProteina
         $('bebidas').innerHTML = m.bebidas.map(b => opcion('radio', 'bebida', b, b, beb === b)).join('') +
             opcion('radio', 'bebida', '', 'Sin bebida', beb === '');
     }
+
+    // ================= Almuerzo de cumpleaños =================
+    const fechaLarga = iso => `${DIAS[diaSemana(iso)]} ${fechaCorta(iso)}`;
+
+    function datosCumple() {
+        const mmdd = E.cumples.fechas[persona];
+        if (!persona || !mmdd) return null;
+        const cumple = proximoCumple(mmdd, E.fecha);
+        if (!cumple) return null;
+        const sol = E.solicitudes[idSolicitud(cumple, persona)] || null;
+        const excepcion = !!E.cumples.excepciones[persona];
+        return { cumple, sol, excepcion, faltan: diasEntre(E.fecha, cumple), fechas: fechasPosibles(cumple, excepcion, E.fecha) };
+    }
+
+    function renderCumple() {
+        const c = datosCumple();
+        const card = $('cumple-card');
+        // El botón se muestra desde 30 días antes; si ya hay solicitud, siempre se ve su estado
+        if (!c || (!c.sol && c.faltan > AVISO_CUMPLE)) { card.hidden = true; editandoCumple = false; return; }
+        card.hidden = false;
+        const { sol } = c;
+        const puede = c.fechas.length > 0;
+        let html = `Tu cumpleaños es el <strong>${esc(fechaLarga(c.cumple))}</strong>. `;
+        let badge = '';
+        if (!sol) {
+            html += puede
+                ? `Solicítalo con mínimo <strong>${DIAS_ANTICIPACION} días</strong> de anticipación; administración lo aprueba.`
+                : 'Ya no estás a tiempo para solicitarlo (se pide con ' + DIAS_ANTICIPACION + ' días de anticipación). Comunícate con administración.';
+        } else {
+            const menu = esc(window.Listado.resumen(Object.assign({}, sol, { tipo: 'plato' })));
+            html += `Almuerzo para el <strong>${esc(fechaLarga(sol.fecha))}</strong>: ${menu}.`;
+            if (sol.estado === 'pendiente') badge = '<span class="badge badge-warning">Pendiente de aprobación</span>';
+            if (sol.estado === 'aprobada') badge = '<span class="badge badge-success">Aprobado 🎉</span>';
+            if (sol.estado === 'rechazada') {
+                badge = '<span class="badge badge-danger">Rechazado</span>';
+                if (sol.motivo) html += ` <br><em>Motivo: ${esc(sol.motivo)}</em>`;
+                if (!puede) html += ' <br>Ya no estás a tiempo para volver a solicitarlo.';
+            }
+        }
+        $('cumple-badge').innerHTML = badge;
+        $('cumple-texto').innerHTML = html;
+
+        const editable = puede && (!sol || sol.estado !== 'aprobada');
+        $('btn-cumple-abrir').hidden = editandoCumple || !editable;
+        $('btn-cumple-abrir').textContent = !sol ? '🎂 Solicitar almuerzo de cumpleaños'
+            : sol.estado === 'rechazada' ? 'Volver a solicitar' : 'Cambiar mi solicitud';
+        $('btn-cumple-cancelar').hidden = !(sol && sol.estado === 'pendiente');
+        if (!editable) editandoCumple = false;
+        $('form-cumple').hidden = !editandoCumple;
+
+        const firma = JSON.stringify([E.menu.cumple, E.menu.sopasPorDia, c, persona]);
+        if (firma !== firmaCumple) { firmaCumple = firma; llenarCumple(c); }
+    }
+
+    function llenarCumple(c) {
+        const mc = E.menu.cumple;
+        const sol = c.sol;
+        const [base, termino] = separarProteina(sol ? sol.proteina : '', mc);
+        $('c-fecha').innerHTML = c.fechas.map(f =>
+            `<option value="${f}" ${(sol ? sol.fecha === f : f === c.cumple) ? 'selected' : ''}>${esc(fechaLarga(f))}${f === c.cumple ? ' (tu cumpleaños)' : ''}</option>`).join('');
+        $('c-proteinas').innerHTML = mc.proteinas.map(p => opcion('radio', 'c-proteina', p, p, base === p)).join('');
+        $('c-terminos').innerHTML = E.menu.terminos.map(t =>
+            `<label class="choice"><input type="radio" name="c-termino" value="${esc(t)}" ${termino === t ? 'checked' : ''}><span>${esc(t)}${NOTA_TERMINO[t] ? `<small>${NOTA_TERMINO[t]}</small>` : ''}</span></label>`).join('');
+        $('c-complementos').innerHTML = mc.complementos.map(x => opcion('checkbox', 'c-comp', x, x, !!(sol && (sol.complementos || []).includes(x)))).join('');
+        $('c-bebidas').innerHTML = mc.bebidas.map(b => opcion('radio', 'c-bebida', b, b, sol ? sol.bebida === b : false)).join('');
+        llenarPipasCumple(sol ? sol.sopa : '');
+        mostrarTerminoCumple();
+    }
+
+    // Las sopas dependen del día elegido para el almuerzo
+    function llenarPipasCumple(marcada) {
+        const f = $('c-fecha').value;
+        const sopas = f ? (E.menu.sopasPorDia[diaSemana(f)] || []) : [];
+        $('c-pipas').innerHTML = opcion('radio', 'c-pipa', '', 'Sin sopa', !marcada || !sopas.includes(marcada)) +
+            sopas.map(x => opcion('radio', 'c-pipa', x, 'Pipa de ' + x.toLowerCase(), marcada === x)).join('');
+    }
+
+    function mostrarTerminoCumple() {
+        const sel = document.querySelector('input[name=c-proteina]:checked');
+        const conT = !!(sel && E.menu.cumple.conTermino.includes(sel.value));
+        $('c-fs-termino').hidden = !conT;
+    }
+
+    $('c-proteinas').addEventListener('change', mostrarTerminoCumple);
+    $('c-fecha').addEventListener('change', () => llenarPipasCumple(valor('c-pipa')));
+    $('btn-cumple-abrir').addEventListener('click', () => { editandoCumple = true; renderCumple(); $('form-cumple').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    $('btn-cumple-cerrar').addEventListener('click', () => { editandoCumple = false; firmaCumple = ''; renderCumple(); });
+
+    $('form-cumple').addEventListener('submit', async e => {
+        e.preventDefault();
+        const c = datosCumple();
+        if (!c) return;
+        const fecha = $('c-fecha').value;
+        if (!c.fechas.includes(fecha)) return alerta('Elige una fecha válida para tu almuerzo.', 'danger');
+        let proteina = valor('c-proteina');
+        if (!proteina) return alerta('Elige la proteína de tu almuerzo de cumpleaños.', 'danger');
+        if (E.menu.cumple.conTermino.includes(proteina)) {
+            const t = valor('c-termino');
+            if (!t) return alerta('Elige el término de la carne.', 'danger');
+            proteina += ' ' + t;
+        }
+        const bebida = valor('c-bebida');
+        if (!bebida) return alerta('Elige la limonada.', 'danger');
+        const complementos = E.menu.cumple.complementos.filter(x => [...document.querySelectorAll('input[name=c-comp]:checked')].some(i => i.value === x));
+        const btn = e.submitter; if (btn) btn.disabled = true;
+        try {
+            // Si cambió de año la fecha (cumpleaños a fin/inicio de año) se borra la solicitud anterior
+            if (c.sol && c.sol.id !== idSolicitud(fecha, persona) && c.sol.estado === 'pendiente') await cancelarSolicitud(c.sol.id);
+            await solicitarCumple({ persona, fecha, proteina, complementos, sopa: valor('c-pipa') || '', bebida });
+            editandoCumple = false; firmaCumple = '';
+            alerta('¡Listo! Tu solicitud de cumpleaños quedó enviada. Administración la debe aprobar.', 'success');
+        } catch (err) {
+            console.error(err);
+            alerta(err && err.code === 'permission-denied'
+                ? `No se pudo enviar: debe ser con mínimo ${DIAS_ANTICIPACION} días de anticipación y una sola vez al año.`
+                : 'No hay conexión. Intenta de nuevo.', 'danger');
+        } finally { if (btn) btn.disabled = false; }
+    });
+
+    $('btn-cumple-cancelar').addEventListener('click', async () => {
+        const c = datosCumple();
+        if (!c || !c.sol || !confirm('¿Cancelar tu solicitud de almuerzo de cumpleaños?')) return;
+        try { await cancelarSolicitud(c.sol.id); editandoCumple = false; alerta('Se canceló tu solicitud de cumpleaños.', 'success'); }
+        catch { alerta('No se pudo cancelar. Intenta de nuevo.', 'danger'); }
+    });
 
     function mostrarTermino() {
         const sel = document.querySelector('input[name=proteina]:checked');
@@ -181,6 +317,8 @@ import { escuchar, estado, guardarPedido, cancelarPedido, ahora, separarProteina
         persona = e.target.value;
         guardado.set(persona);
         firmaForm = '';
+        firmaCumple = '';
+        editandoCumple = false;
         render();
     });
 

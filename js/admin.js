@@ -1,8 +1,9 @@
 import {
     escuchar, alCambiarSesion, pisoDe, entrar, salir as cerrarSesion,
     guardarMenu, abrirPedidos, cambiarPin, guardarPersonas, quitarPedido, borrarPedidosDeHoy,
-} from './datos.js';
-import { libroPedido, descargar } from './xlsx.js';
+    guardarCumples, fijarExcepcion, resolverSolicitud, borrarSolicitud, proximoCumple, diaSemana, diasEntre,
+} from './datos.js?v=5';
+import { libroPedido, descargar } from './xlsx.js?v=5';
 
 (function () {
     const { esc, ordenados, celdas, fechaCorta, DIAS, ORDEN_SEMANA, TITULO, ENCABEZADOS } = window.Listado;
@@ -12,6 +13,10 @@ import { libroPedido, descargar } from './xlsx.js';
     let piso = '';
     let menuCargado = false;
     let personasEditadas = false;
+    let cumplesEditados = false;
+    const fechaLarga = iso => `${DIAS[diaSemana(iso)]} ${fechaCorta(iso)}`;
+    const ddmm = mmdd => mmdd.slice(3, 5) + '/' + mmdd.slice(0, 2);
+    const horaDe = iso => { try { return new Date(iso).toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'short', timeStyle: 'short' }); } catch { return ''; } };
 
     function alerta(id, msg, tipo) {
         const a = $(id);
@@ -19,7 +24,7 @@ import { libroPedido, descargar } from './xlsx.js';
         a.textContent = msg;
         a.hidden = false;
         clearTimeout(a._t);
-        a._t = setTimeout(() => { a.hidden = true; }, 5000);
+        a._t = setTimeout(() => { a.hidden = true; }, Math.max(5000, msg.length * 70));
     }
 
     async function accion(fn, mensaje) {
@@ -66,8 +71,10 @@ import { libroPedido, descargar } from './xlsx.js';
             const medio = c.taza !== undefined
                 ? `<td colspan="3">${esc(c.taza)}</td>`
                 : `<td>${esc(c.proteina)}</td><td>${esc(c.complemento)}</td><td>${esc(c.sopa)}</td>`;
-            return `<tr><td class="tp-nombre">${esc(n)}</td>${medio}<td>${esc(c.bebida)}</td>
-                <td class="tp-accion"><button class="btn btn-ghost btn-sm" data-quitar="${esc(n)}" title="Quitar pedido">✕</button></td></tr>`;
+            const accionFila = c.cumple ? '<span title="Almuerzo de cumpleaños aprobado">🎂</span>'
+                : `<button class="btn btn-ghost btn-sm" data-quitar="${esc(n)}" title="Quitar pedido">✕</button>`;
+            return `<tr class="${c.cumple ? 'fila-cumple' : ''}"><td class="tp-nombre">${esc(n)}${c.cumple ? '<br><small>(CUMPLEAÑOS)</small>' : ''}</td>${medio}<td>${esc(c.bebida)}</td>
+                <td class="tp-accion">${accionFila}</td></tr>`;
         }).join('') : '<tr><td colspan="5" class="muted">Aún no hay pedidos.</td><td class="tp-accion"></td></tr>';
         $('btn-reiniciar').hidden = !lista.length;
         $('faltan').innerHTML = faltan.length ? '<strong>Faltan por pedir:</strong> ' + esc(faltan.join(', ')) : '';
@@ -87,8 +94,63 @@ import { libroPedido, descargar } from './xlsx.js';
             $('completo').value = (m.completo || []).join(', ');
             $('bebidas').value = m.bebidas.join(', ');
             $('hora-cierre').value = m.horaCierre || '';
+            $('cumple-proteinas').value = m.cumple.proteinas.join(', ');
+            $('cumple-con-termino').value = m.cumple.conTermino.join(', ');
+            $('cumple-complementos').value = m.cumple.complementos.join(', ');
+            $('cumple-bebidas').value = m.cumple.bebidas.join(', ');
         }
         if (!personasEditadas) $('personas').value = E.personas.join('\n');
+            renderCumples();
+    }
+
+    // ---------- Cumpleaños ----------
+    function renderCumples() {
+        const sols = Object.values(E.solicitudes);
+        const orden = { pendiente: 0, aprobada: 1, rechazada: 2 };
+        // Se muestran las pendientes y las de los últimos 30 días (o futuras)
+        const visibles = sols.filter(s => s.estado === 'pendiente' || diasEntre(s.fecha, E.fecha) <= 30)
+            .sort((a, b) => (orden[a.estado] - orden[b.estado]) || a.fecha.localeCompare(b.fecha));
+        const pend = sols.filter(s => s.estado === 'pendiente').length;
+        $('k-cumples').textContent = pend;
+        $('sol-pendientes').textContent = pend ? pend + ' por aprobar' : 'Sin pendientes';
+        $('sol-pendientes').className = 'badge ' + (pend ? 'badge-warning' : 'badge-success');
+        const est = { pendiente: '<span class="badge badge-warning">Pendiente</span>', aprobada: '<span class="badge badge-success">Aprobada</span>', rechazada: '<span class="badge badge-danger">Rechazada</span>' };
+        $('tabla-sol').innerHTML = visibles.length ? visibles.map(s => {
+            const mmdd = E.cumples.fechas[s.persona] || '';
+            const anticip = s.creada ? diasEntre(s.creada.slice(0, 10), s.fecha) : '';
+            const menu = window.Listado.resumen(Object.assign({}, s, { tipo: 'plato' }));
+            const acciones = s.estado === 'pendiente'
+                ? `<div class="actions-row"><button class="btn btn-primary btn-sm" data-aprobar="${esc(s.id)}">Aprobar</button>
+                   <input type="text" class="motivo" data-motivo="${esc(s.id)}" placeholder="Motivo (si rechazas)">
+                   <button class="btn btn-danger btn-sm" data-rechazar="${esc(s.id)}">Rechazar</button></div>`
+                : `<small>${s.estado === 'aprobada' ? 'Aprobó' : 'Rechazó'} ${esc(s.resueltaPor || '')} · ${esc(horaDe(s.resuelta))}${s.motivo ? '<br>Motivo: ' + esc(s.motivo) : ''}</small>
+                   <button class="btn btn-ghost btn-sm" data-borrar-sol="${esc(s.id)}" title="Borrar del historial">✕</button>`;
+            return `<tr><td><strong>${esc(s.persona)}</strong><br><small>Cumple: ${mmdd ? ddmm(mmdd) : '—'}</small></td>
+                <td>${esc(fechaLarga(s.fecha))}<br><small>Solicitado ${esc(horaDe(s.creada))}${anticip !== '' ? ` (${anticip} días antes)` : ''}</small></td>
+                <td>${esc(menu)}</td><td>${est[s.estado] || ''}</td><td>${acciones}</td></tr>`;
+        }).join('') : '<tr><td colspan="5" class="muted">No hay solicitudes de cumpleaños.</td></tr>';
+
+        // Excepciones (permitir solicitar sin los 8 días de anticipación)
+        const exc = Object.keys(E.cumples.excepciones || {});
+        $('excepciones').innerHTML = exc.length ? exc.map(p =>
+            `<span class="badge badge-info">${esc(p)} <button type="button" class="chip-x" data-quitar-exc="${esc(p)}" title="Quitar">✕</button></span>`).join(' ') : '<small class="muted">Ninguna.</small>';
+        const conFecha = E.personas.filter(p => E.cumples.fechas[p]);
+        const sel = $('exc-persona');
+        const fp = JSON.stringify(conFecha);
+        if (sel.dataset.firma !== fp) {
+            sel.dataset.firma = fp;
+            sel.innerHTML = '<option value="">— Persona —</option>' + conFecha.map(p => `<option>${esc(p)}</option>`).join('');
+        }
+
+        // Lista de fechas
+        if (!cumplesEditados) {
+            $('cumples').value = E.personas.map(p => E.cumples.fechas[p] ? `${p} – ${ddmm(E.cumples.fechas[p])}` : '').filter(Boolean).join('\n');
+        }
+        const sinFecha = E.personas.filter(p => !E.cumples.fechas[p]);
+        $('sin-cumple').innerHTML = sinFecha.length ? '<strong>Sin fecha de cumpleaños:</strong> ' + esc(sinFecha.join(', ')) : '';
+        const prox = conFecha.map(p => [p, proximoCumple(E.cumples.fechas[p], E.fecha)]).filter(([, f]) => f && diasEntre(E.fecha, f) >= 0 && diasEntre(E.fecha, f) <= 30)
+            .sort((a, b) => a[1].localeCompare(b[1]));
+        $('proximos-cumples').innerHTML = prox.length ? '<strong>Próximos 30 días:</strong> ' + prox.map(([p, f]) => esc(`${p} (${fechaCorta(f).slice(0, 5)})`)).join(', ') : '';
     }
 
     // ---- Eventos ----
@@ -139,6 +201,15 @@ import { libroPedido, descargar } from './xlsx.js';
             complementos,
             completo: lista($('completo').value).filter(c => complementos.includes(c)),
             bebidas: lista($('bebidas').value),
+            cumple: (() => {
+                const cp = lista($('cumple-proteinas').value);
+                return {
+                    proteinas: cp,
+                    conTermino: lista($('cumple-con-termino').value).filter(p => cp.includes(p)),
+                    complementos: lista($('cumple-complementos').value),
+                    bebidas: lista($('cumple-bebidas').value),
+                };
+            })(),
             horaCierre: /^\d{2}:\d{2}$/.test(hc) ? hc : '',
         }), 'Menú guardado.').then(() => { menuCargado = false; }).catch(() => {});
     });
@@ -151,6 +222,67 @@ import { libroPedido, descargar } from './xlsx.js';
             .then(() => { personasEditadas = false; }).catch(() => {});
     });
 
+    // ---- Cumpleaños: fechas ----
+    $('cumples').addEventListener('input', () => { cumplesEditados = true; });
+    $('form-cumples').addEventListener('submit', e => {
+        e.preventDefault();
+        // Acepta "Nombre – DD/MM" o "Nombre 23 de septiembre"; el nombre se compara sin importar mayúsculas, tildes ni espacios
+        const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        const norm = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+            .replace(/\s+/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim();
+        const porClave = {};
+        E.personas.forEach(p => { porClave[norm(p)] = p; });
+        const fechas = {};
+        const noEstan = [], invalidas = [];
+        for (const linea of $('cumples').value.split('\n').map(t => t.trim()).filter(Boolean)) {
+            let nombre = '', d = 0, mes = 0, mt;
+            if ((mt = linea.match(/^(.*?)\s*[–—\-:|]?\s*(\d{1,2})\s*[\/\-.]\s*(\d{1,2})$/))) {
+                nombre = mt[1]; d = Number(mt[2]); mes = Number(mt[3]);
+            } else if ((mt = norm(linea).match(/^(.*?)\s*[–—\-:|]?\s*(\d{1,2})\s+de\s+([a-z]+)$/))) {
+                nombre = mt[1]; d = Number(mt[2]); mes = MESES.indexOf(mt[3] === 'setiembre' ? 'septiembre' : mt[3]) + 1;
+            } else { invalidas.push(linea); continue; }
+            const real = porClave[norm(nombre.replace(/[–—\-:|]\s*$/, ''))];
+            if (!real) { noEstan.push(nombre.trim()); continue; }
+            if (d < 1 || d > 31 || mes < 1 || mes > 12) { invalidas.push(linea); continue; }
+            fechas[real] = String(mes).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+        }
+        if (!Object.keys(fechas).length) return alerta('alerta', 'No se reconoció ninguna fecha. Usa "Nombre – DD/MM".', 'danger');
+        const avisos = [];
+        if (noEstan.length) avisos.push('No están en la lista de personas: ' + noEstan.join(', '));
+        if (invalidas.length) avisos.push('Sin fecha válida: ' + invalidas.join(', '));
+        accion(() => guardarCumples(fechas), `Fechas de cumpleaños guardadas (${Object.keys(fechas).length}).` + (avisos.length ? ' ' + avisos.join(' · ') : ''))
+            .then(() => { cumplesEditados = false; }).catch(() => {});
+    });
+
+    // ---- Cumpleaños: solicitudes ----
+    $('tabla-sol').addEventListener('click', e => {
+        const ap = e.target.closest('[data-aprobar]');
+        const re = e.target.closest('[data-rechazar]');
+        const bo = e.target.closest('[data-borrar-sol]');
+        if (ap) {
+            const s = E.solicitudes[ap.dataset.aprobar];
+            accion(() => resolverSolicitud(s, true, piso), `Almuerzo de cumpleaños de ${s.persona} aprobado.`).catch(() => {});
+        } else if (re) {
+            const s = E.solicitudes[re.dataset.rechazar];
+            const motivo = ([...document.querySelectorAll('[data-motivo]')].find(i => i.dataset.motivo === s.id) || {}).value || '';
+            if (!motivo.trim()) return alerta('alerta', 'Escribe el motivo del rechazo para que la persona lo vea.', 'danger');
+            accion(() => resolverSolicitud(s, false, piso, motivo.trim()), `Solicitud de ${s.persona} rechazada.`).catch(() => {});
+        } else if (bo) {
+            const s = E.solicitudes[bo.dataset.borrarSol];
+            if (s && confirm('¿Borrar del historial la solicitud de ' + s.persona + '? Si estaba aprobada, ya no saldrá en el listado.'))
+                accion(() => borrarSolicitud(s.id), 'Solicitud borrada.').catch(() => {});
+        }
+    });
+    $('btn-exc').addEventListener('click', () => {
+        const p = $('exc-persona').value;
+        if (!p) return alerta('alerta', 'Elige la persona.', 'danger');
+        accion(() => fijarExcepcion(p, true), `${p} ya puede solicitar su almuerzo de cumpleaños sin los días de anticipación.`).catch(() => {});
+    });
+    $('excepciones').addEventListener('click', e => {
+        const b = e.target.closest('[data-quitar-exc]');
+        if (b) accion(() => fijarExcepcion(b.dataset.quitarExc, false), 'Excepción quitada.').catch(() => {});
+    });
+
     $('tabla').addEventListener('click', e => {
         const b = e.target.closest('[data-quitar]');
         if (b && confirm('¿Quitar el pedido de ' + b.dataset.quitar + '?')) accion(() => quitarPedido(b.dataset.quitar), 'Pedido de ' + b.dataset.quitar + ' eliminado.').catch(() => {});
@@ -161,7 +293,10 @@ import { libroPedido, descargar } from './xlsx.js';
     });
 
     $('btn-exportar').addEventListener('click', () => {
-        const filas = ordenados(E.pedidos, E.personas).map(([nombre, d]) => Object.assign({ nombre }, celdas(d)));
+        const filas = ordenados(E.pedidos, E.personas).map(([nombre, d]) => {
+            const c = celdas(d);
+            return Object.assign({ nombre: c.cumple ? nombre + ' (CUMPLEAÑOS)' : nombre }, c);
+        });
         descargar(libroPedido(TITULO, ENCABEZADOS, filas), `Pedido almuerzo ${fechaCorta(E.fecha).replace(/\//g, '-')}.xlsx`);
     });
 
