@@ -173,13 +173,13 @@ export function escuchar(alRecibir, alError) {
         const c = s.exists() ? s.data() : {};
         cumples = { fechas: c.fechas || {}, excepciones: c.excepciones || {} };
         listo.cumples = true; emitir();
-    }, err);
+    }, e => { console.error(e); listo.cumples = true; emitir(); });
     onSnapshot(collection(db, 'solicitudes'), qs => {
         const o = {};
         qs.forEach(d => { o[d.id] = Object.assign({ id: d.id }, d.data()); });
         solicitudes = o;
         listo.solicitudes = true; emitir();
-    }, err);
+    }, e => { console.error(e); listo.solicitudes = true; emitir(); }); // si las reglas aún no lo permiten, el resto sigue funcionando
 
     let fechaSub = null;
     let cancelar = null;
