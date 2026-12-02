@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Administrar almuerzos · Gran Parrilla Boyacense</title>
     <link rel="icon" href="img/logo-icon.png">
-    <link rel="stylesheet" href="css/app.css?v=5">
+    <link rel="stylesheet" href="css/app.css?v=6">
 </head>
 <body>
 <header class="top-nav">
@@ -94,7 +94,7 @@
         <div class="section-heading">
             <div>
                 <h2>🎂 Solicitudes de cumpleaños</h2>
-                <small>Se piden con mínimo 8 días de anticipación, una vez al año. Al aprobarla, sale sola en el listado de ese día.</small>
+                <small>Se piden desde el día del cumpleaños hasta 8 días calendario después, una vez al año. Al aprobarla, sale sola en el listado de ese día.</small>
             </div>
             <span class="badge" id="sol-pendientes"></span>
         </div>
@@ -105,7 +105,7 @@
             </table>
         </div>
         <div class="top-gap">
-            <strong>Excepción:</strong> <small class="muted">permite a una persona solicitar aunque falten menos de 8 días (se quita sola al aprobar).</small>
+            <strong>Excepción:</strong> <small class="muted">permite a una persona solicitar fuera del plazo, por ejemplo si estuvo de vacaciones (se quita sola al aprobar).</small>
             <div class="actions-row top-gap">
                 <select id="exc-persona" class="select-corto"></select>
                 <button class="btn btn-secondary btn-sm" id="btn-exc" type="button">Permitir</button>
@@ -209,7 +209,7 @@
 
 <footer class="foot">Gran Parrilla Boyacense · Est. 1997</footer>
 
-<script src="js/listado.js?v=5"></script>
-<script type="module" src="js/admin.js?v=5"></script>
+<script src="js/listado.js?v=6"></script>
+<script type="module" src="js/admin.js?v=6"></script>
 </body>
 </html>

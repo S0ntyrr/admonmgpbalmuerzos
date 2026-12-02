@@ -30,10 +30,19 @@ service cloud.firestore {
     // Solicitudes de almuerzo de cumpleaños: una por persona al año (id = AÑO__Nombre)
     match /solicitudes/{id} {
       function nueva() { return request.resource.data; }
+      // Se pide desde el día del cumpleaños hasta 8 días calendario después (o con excepción de administración)
+      function cumpleEn(a) {
+        let md = cfg('cumples').fechas[nueva().persona].split('-');
+        return timestamp.date(a, int(md[0]), int(md[1]));
+      }
+      function enVentana(c) {
+        return nueva().fechaTs >= c && nueva().fechaTs < c + duration.value(9, 'd') && request.time >= c - duration.value(1, 'd');
+      }
       function aTiempo() {
-        return nueva().fechaTs > request.time + duration.value(7, 'd')
-          || (cfg('cumples').get('excepciones', {}).get(nueva().persona, false) == true
-              && nueva().fechaTs > request.time - duration.value(1, 'd'));
+        let a = int(nueva().fecha.split('-')[0]);
+        return nueva().fechaTs > request.time - duration.value(1, 'd')
+          && (enVentana(cumpleEn(a)) || enVentana(cumpleEn(a - 1))
+              || cfg('cumples').get('excepciones', {}).get(nueva().persona, false) == true);
       }
       function valida() {
         return nueva().keys().hasOnly(['persona', 'fecha', 'fechaTs', 'proteina', 'complementos', 'sopa', 'bebida', 'estado', 'creada'])
