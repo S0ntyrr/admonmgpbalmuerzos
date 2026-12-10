@@ -392,3 +392,30 @@ tr:hover td { background: rgba(249, 241, 230, .45); }
     .toast.toast-in { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .toast, .toast-barra { transition: none; animation: none; } }
+
+/* ---------- Anuncio de cumpleaños ---------- */
+.cumple-banner {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1rem; align-items: center;
+    margin-bottom: .9rem; padding: 1rem 1.2rem; border-radius: var(--radius-lg); color: #fff;
+    background:
+        radial-gradient(circle at 12% 20%, rgba(255, 215, 178, .35), transparent 35%),
+        radial-gradient(circle at 88% 80%, rgba(255, 255, 255, .15), transparent 30%),
+        linear-gradient(135deg, #8e4e16 0%, #c77624 55%, #e7a83f 100%);
+    box-shadow: 0 16px 36px rgba(164, 82, 20, .28);
+    animation: cumple-entrada .6s ease both;
+}
+.cumple-banner .eyebrow { color: #ffe6c7; margin-bottom: .15rem; }
+.cumple-banner h2 { margin: 0 0 .2rem; font-size: 1.25rem; line-height: 1.3; }
+.cumple-banner h2 strong { color: #fff3e3; }
+.cumple-banner p { margin: 0; color: rgba(255, 255, 255, .88); font-size: .92rem; }
+.cumple-banner-emoji { font-size: 2.6rem; line-height: 1; animation: cumple-salto 1.6s ease-in-out infinite; }
+.cumple-banner .btn-secondary { background: #fff; color: #8e4e16; }
+.cumple-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 999; }
+@keyframes cumple-entrada { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes cumple-salto { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-6px) rotate(4deg); } }
+@media (max-width: 560px) {
+    .cumple-banner { grid-template-columns: auto minmax(0, 1fr); }
+    .cumple-banner .btn { grid-column: 1 / -1; }
+    .cumple-banner h2 { font-size: 1.08rem; }
+}
+@media (prefers-reduced-motion: reduce) { .cumple-banner, .cumple-banner-emoji { animation: none; } }
