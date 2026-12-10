@@ -2,8 +2,8 @@ import {
     escuchar, alCambiarSesion, pisoDe, entrar, salir as cerrarSesion,
     guardarMenu, abrirPedidos, cambiarPin, guardarPersonas, quitarPedido, borrarPedidosDeHoy,
     guardarCumples, fijarExcepcion, resolverSolicitud, borrarSolicitud, proximoCumple, diaSemana, diasEntre,
-} from './datos.js?v=6';
-import { libroPedido, descargar } from './xlsx.js?v=6';
+} from './datos.js?v=7';
+import { libroPedido, descargar } from './xlsx.js?v=7';
 
 (function () {
     const { esc, ordenados, celdas, fechaCorta, DIAS, ORDEN_SEMANA, TITULO, ENCABEZADOS } = window.Listado;
@@ -18,13 +18,16 @@ import { libroPedido, descargar } from './xlsx.js?v=6';
     const ddmm = mmdd => mmdd.slice(3, 5) + '/' + mmdd.slice(0, 2);
     const horaDe = iso => { try { return new Date(iso).toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'short', timeStyle: 'short' }); } catch { return ''; } };
 
+    // Aviso flotante; el de inicio de sesión se muestra también dentro del formulario
     function alerta(id, msg, tipo) {
+        window.Toast.show(msg, tipo);
         const a = $(id);
+        if (id !== 'alerta-login') { a.hidden = true; return; }
         a.className = `alert alert-${tipo}`;
         a.textContent = msg;
         a.hidden = false;
         clearTimeout(a._t);
-        a._t = setTimeout(() => { a.hidden = true; }, Math.max(5000, msg.length * 70));
+        a._t = setTimeout(() => { a.hidden = true; }, 6000);
     }
 
     async function accion(fn, mensaje) {
@@ -159,13 +162,14 @@ import { libroPedido, descargar } from './xlsx.js?v=6';
         const btn = e.submitter; if (btn) btn.disabled = true;
         try {
             await entrar($('piso').value, $('pin').value);
+            window.Toast.show('Entraste como ' + $('piso').value + '.', 'success');
         } catch (err) {
             const c = err && err.code || '';
             alerta('alerta-login', /invalid|wrong-password|user-not-found|missing-password/.test(c) ? 'PIN incorrecto.' : (c === 'auth/too-many-requests' ? 'Demasiados intentos. Espera un momento.' : 'Sin conexión.'), 'danger');
         } finally { if (btn) btn.disabled = false; }
     });
 
-    $('btn-salir').addEventListener('click', () => cerrarSesion());
+    $('btn-salir').addEventListener('click', () => cerrarSesion().then(() => window.Toast.show('Cerraste sesión.', 'info')));
 
     $('form-pin').addEventListener('submit', async e => {
         e.preventDefault();
@@ -297,7 +301,10 @@ import { libroPedido, descargar } from './xlsx.js?v=6';
             const c = celdas(d);
             return Object.assign({ nombre: c.cumple ? nombre + ' (CUMPLEAÑOS)' : nombre }, c);
         });
-        descargar(libroPedido(TITULO, ENCABEZADOS, filas), `Pedido almuerzo ${fechaCorta(E.fecha).replace(/\//g, '-')}.xlsx`);
+        if (!filas.length) return window.Toast.show('Aún no hay pedidos para exportar.', 'info');
+        const nombre = `Pedido almuerzo ${fechaCorta(E.fecha).replace(/\//g, '-')}.xlsx`;
+        descargar(libroPedido(TITULO, ENCABEZADOS, filas), nombre);
+        window.Toast.show(`Excel descargado con ${filas.length} pedido${filas.length === 1 ? '' : 's'}.`, 'success', nombre);
     });
 
     // La sesión de Firebase se recuerda en este navegador hasta cerrar sesión

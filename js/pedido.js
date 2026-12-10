@@ -2,7 +2,7 @@ import {
     escuchar, estado, guardarPedido, cancelarPedido, ahora, separarProteina,
     proximoCumple, fechasPosibles, diasEntre, diaSemana, idSolicitud, solicitarCumple, cancelarSolicitud,
     VENTANA_CUMPLE, AVISO_CUMPLE,
-} from './datos.js?v=6';
+} from './datos.js?v=7';
 
 (function () {
     const { esc, ordenados, resumen, fechaCorta, DIAS, ORDEN_SEMANA } = window.Listado;
@@ -20,13 +20,10 @@ import {
     let editandoCumple = false;
     let persona = guardado.get();
 
-    function alerta(texto, tipo) {
-        const a = $('alerta');
-        a.className = `alert alert-${tipo}`;
-        a.textContent = texto;
-        a.hidden = false;
-        clearTimeout(alerta.t);
-        alerta.t = setTimeout(() => { a.hidden = true; }, 5000);
+    // Aviso flotante (siempre visible, aunque la página esté desplazada)
+    function alerta(texto, tipo, detalle) {
+        $('alerta').hidden = true;
+        window.Toast.show(texto, tipo, detalle || '');
     }
 
     const opcion = (tipo, name, valor, texto, marcado) =>
@@ -241,7 +238,7 @@ import {
             if (c.sol && c.sol.id !== idSolicitud(fecha, persona) && c.sol.estado === 'pendiente') await cancelarSolicitud(c.sol.id);
             await solicitarCumple({ persona, fecha, proteina, complementos, sopa: valor('c-pipa') || '', bebida });
             editandoCumple = false; firmaCumple = '';
-            alerta('¡Listo! Tu solicitud de cumpleaños quedó enviada. Administración la debe aprobar.', 'success');
+            alerta('¡Tu solicitud de cumpleaños quedó enviada! 🎂', 'success', 'Queda pendiente hasta que administración la apruebe.');
         } catch (err) {
             console.error(err);
             alerta(err && err.code === 'permission-denied'
@@ -303,7 +300,7 @@ import {
                 p.hora = ahora();
                 await guardarPedido(body.persona, p);
                 firmaForm = '';
-                alerta(ya ? 'Listo, se actualizó tu almuerzo.' : '¡Listo! Tu almuerzo quedó registrado.', 'success');
+                alerta(ya ? 'Se actualizó tu almuerzo.' : '¡Tu almuerzo quedó registrado!', 'success', body.persona + ': ' + resumen(p));
             }
         } catch (err) {
             const msg = err && err.code === 'permission-denied'
