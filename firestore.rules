@@ -59,5 +59,28 @@ service cloud.firestore {
       allow update: if resource.data.estado in ['pendiente', 'rechazada'] && valida(); // corrige o vuelve a pedir
       allow delete: if resource.data.estado == 'pendiente';                          // cancela mientras está pendiente
     }
+    // Novena: un solo documento con las asignaciones; cada persona entra una vez y sin pasar el cupo del grupo
+    match /novena/{doc} {
+      function viejo(c) { return resource == null ? {} : resource.data.get(c, {}); }
+      function nuevo(c) { return request.resource.data.get(c, {}); }
+      function validaNovena() {
+        let a = nuevo('asignaciones').diff(viejo('asignaciones'));
+        let p = a.addedKeys().toList()[0];
+        let g = nuevo('asignaciones')[p];
+        let k = string(g);
+        let n = nuevo('conteo').get(k, 0);
+        return doc == 'sorteo'
+          && request.resource.data.keys().hasOnly(['asignaciones', 'conteo'])
+          && a.addedKeys().size() == 1 && a.removedKeys().size() == 0 && a.changedKeys().size() == 0
+          && p in get(/databases/$(database)/documents/config/personas).data.lista
+          && g is int && g >= 1 && g <= 7
+          && nuevo('conteo').diff(viejo('conteo')).affectedKeys().hasOnly([k])
+          && n == viejo('conteo').get(k, 0) + 1
+          && ((g <= 2 && n <= 10) || (g > 2 && n <= 4));
+      }
+      allow read: if true;
+      allow write: if esAdmin();
+      allow create, update: if validaNovena();
+    }
   }
 }

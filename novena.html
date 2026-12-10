@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Novena · Gran Parrilla Boyacense</title>
+    <link rel="icon" href="img/logo-icon.png">
+    <link rel="stylesheet" href="css/app.css?v=9">
+</head>
+<body class="novena-body">
+<header class="top-nav">
+    <a class="brand-link" href="./">
+        <img class="brand-icon" src="img/logo-icon.png" alt="">
+        <div>
+            <span class="brand-title">Gran Parrilla Boyacense</span>
+            <span class="brand-subtitle">Almuerzos · Administración</span>
+        </div>
+    </a>
+    <nav class="nav-links">
+        <a href="./">Pedir almuerzo</a>
+        <a href="novena.html" class="nav-link-active nav-novena">🎄 NOVENA</a>
+        <a href="admin.html">Administrar</a>
+    </nav>
+</header>
+
+<main class="container">
+    <section class="hero-card novena-hero">
+        <div>
+            <span class="hero-badge">Novena de aguinaldos · 16 al 24 de diciembre</span>
+            <h1>Sorteo del compartir 🎄</h1>
+            <p class="hero-text">Elige tu nombre y gira la ruleta: te dirá en qué <strong>grupo</strong> quedas y qué <strong>día</strong> te toca el compartir. Cada persona gira una sola vez.</p>
+        </div>
+        <div class="hero-side">
+            <button type="button" class="btn btn-secondary" id="btn-musica">🔊 Noche de paz</button>
+            <small class="novena-musica-ayuda" id="musica-ayuda">La música suena al tocar la página.</small>
+        </div>
+    </section>
+
+    <div class="grid novena-grid top-gap">
+        <section class="card novena-ruleta-card">
+            <label>Tu nombre
+                <select id="persona">
+                    <option value="">— Selecciona tu nombre —</option>
+                </select>
+            </label>
+            <div class="ruleta-caja">
+                <div class="ruleta-puntero" aria-hidden="true"></div>
+                <canvas id="ruleta" width="520" height="520" aria-label="Ruleta de grupos del 1 al 7"></canvas>
+                <div class="ruleta-centro" aria-hidden="true">🎁</div>
+            </div>
+            <button type="button" class="btn btn-primary btn-block btn-girar" id="btn-girar">🎡 Girar ruleta</button>
+            <p class="muted novena-estado" id="novena-estado"></p>
+        </section>
+
+        <section class="card">
+            <div class="section-heading">
+                <h2>Tablero de grupos</h2>
+                <span class="badge badge-info" id="novena-contador">0</span>
+            </div>
+            <div class="tablero" id="tablero"></div>
+            <p class="muted" id="sin-girar"></p>
+        </section>
+    </div>
+</main>
+
+<div class="novena-resultado" id="resultado" hidden>
+    <div class="novena-resultado-caja" role="dialog" aria-modal="true" aria-labelledby="res-titulo">
+        <span class="eyebrow" id="res-nombre"></span>
+        <div class="res-numero" id="res-numero">1</div>
+        <h2 id="res-titulo">¡Te tocó el grupo 1!</h2>
+        <p id="res-dia"></p>
+        <button type="button" class="btn btn-primary" id="res-cerrar">¡Listo!</button>
+    </div>
+</div>
+
+<footer class="foot">Gran Parrilla Boyacense · Est. 1997</footer>
+
+<script src="js/toast.js?v=9"></script>
+<script src="js/celebracion.js?v=9"></script>
+<script src="js/musica.js?v=9"></script>
+<script src="js/listado.js?v=9"></script>
+<script type="module" src="js/novena.js?v=9"></script>
+</body>
+</html>
