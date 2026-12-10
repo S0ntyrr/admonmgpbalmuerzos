@@ -2,7 +2,7 @@
 // la seguridad la dan las reglas de Firestore y el inicio de sesión de cada piso.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
-    getFirestore, doc, collection, onSnapshot, setDoc, deleteDoc, getDocs, writeBatch, updateDoc, deleteField, Timestamp,
+    getFirestore, doc, collection, onSnapshot, setDoc, deleteDoc, getDocs, writeBatch, updateDoc, deleteField, Timestamp, runTransaction,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import {
     getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
@@ -72,7 +72,19 @@ let personas = [];
 let pedidos = {};
 let cumples = { fechas: {}, excepciones: {} };
 let solicitudes = {};
-const listo = { menu: false, personas: false, pedidos: false, cumples: false, solicitudes: false };
+let novena = { asignaciones: {}, conteo: {} };
+const listo = { menu: false, personas: false, pedidos: false, cumples: false, solicitudes: false, novena: false };
+
+// ---------- Novena: 7 grupos, uno por día; los grupos 1 y 2 de 10 personas y los demás de 4 ----------
+export const NOVENA = [
+    { grupo: 1, fecha: '2026-12-16', cupo: 10 },
+    { grupo: 2, fecha: '2026-12-17', cupo: 10 },
+    { grupo: 3, fecha: '2026-12-18', cupo: 4 },
+    { grupo: 4, fecha: '2026-12-21', cupo: 4 },
+    { grupo: 5, fecha: '2026-12-22', cupo: 4 },
+    { grupo: 6, fecha: '2026-12-23', cupo: 4 },
+    { grupo: 7, fecha: '2026-12-24', cupo: 4 },
+];
 
 function menuActual() {
     const m = JSON.parse(JSON.stringify(MENU_BASE));
@@ -155,7 +167,7 @@ export function estado() {
     }
     return {
         fecha: f, dia: d, finDeSemana, hora: ahora(), sopasHoy: m.sopasPorDia[d] || [],
-        menu: m, abierto, cerradoManual, personas, pedidos: todos, cumples, solicitudes,
+        menu: m, abierto, cerradoManual, personas, pedidos: todos, cumples, solicitudes, novena,
     };
 }
 
@@ -171,6 +183,11 @@ export function escuchar(alRecibir, alError) {
         cumples = { fechas: c.fechas || {}, excepciones: c.excepciones || {} };
         listo.cumples = true; emitir();
     }, e => { console.error(e); listo.cumples = true; emitir(); });
+    onSnapshot(doc(db, 'novena', 'sorteo'), s => {
+        const d = s.exists() ? s.data() : {};
+        novena = { asignaciones: d.asignaciones || {}, conteo: d.conteo || {} };
+        listo.novena = true; emitir();
+    }, e => { console.error(e); listo.novena = true; emitir(); });
     onSnapshot(collection(db, 'solicitudes'), qs => {
         const o = {};
         qs.forEach(d => { o[d.id] = Object.assign({ id: d.id }, d.data()); });
@@ -213,6 +230,44 @@ export function solicitarCumple(s) {
     });
 }
 export const cancelarSolicitud = id => deleteDoc(doc(db, 'solicitudes', id));
+
+// ---------- Novena ----------
+/** Sortea el grupo de la persona: cada cupo libre tiene la misma probabilidad. Devuelve el número de grupo. */
+export async function sortearNovena(persona) {
+    const ref = doc(db, 'novena', 'sorteo');
+    return runTransaction(db, async tx => {
+        const s = await tx.get(ref);
+        const d = s.exists() ? s.data() : {};
+        const asignaciones = Object.assign({}, d.asignaciones || {});
+        const conteo = Object.assign({}, d.conteo || {});
+        if (asignaciones[persona]) throw Object.assign(new Error('ya'), { code: 'novena/ya', grupo: asignaciones[persona] });
+        const bolsa = [];
+        for (const g of NOVENA) for (let i = conteo[g.grupo] || 0; i < g.cupo; i++) bolsa.push(g.grupo);
+        if (!bolsa.length) throw Object.assign(new Error('lleno'), { code: 'novena/lleno' });
+        const azar = crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+        const grupo = bolsa[Math.floor(azar * bolsa.length)];
+        asignaciones[persona] = grupo;
+        conteo[grupo] = (conteo[grupo] || 0) + 1;
+        tx.set(ref, { asignaciones, conteo });
+        return grupo;
+    });
+}
+export async function quitarDeNovena(persona) {
+    const ref = doc(db, 'novena', 'sorteo');
+    await runTransaction(db, async tx => {
+        const s = await tx.get(ref);
+        if (!s.exists()) return;
+        const d = s.data();
+        const asignaciones = Object.assign({}, d.asignaciones || {});
+        const conteo = Object.assign({}, d.conteo || {});
+        const g = asignaciones[persona];
+        if (!g) return;
+        delete asignaciones[persona];
+        conteo[g] = Math.max(0, (conteo[g] || 1) - 1);
+        tx.set(ref, { asignaciones, conteo });
+    });
+}
+export const reiniciarNovena = () => deleteDoc(doc(db, 'novena', 'sorteo'));
 
 // ---------- Administración ----------
 export const alCambiarSesion = cb => onAuthStateChanged(auth, cb);

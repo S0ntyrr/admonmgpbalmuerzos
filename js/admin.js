@@ -1,9 +1,9 @@
 import {
     escuchar, alCambiarSesion, pisoDe, entrar, salir as cerrarSesion,
     guardarMenu, abrirPedidos, cambiarPin, guardarPersonas, quitarPedido, borrarPedidosDeHoy,
-    guardarCumples, fijarExcepcion, resolverSolicitud, borrarSolicitud, proximoCumple, diaSemana, diasEntre,
-} from './datos.js?v=8';
-import { libroPedido, descargar } from './xlsx.js?v=8';
+    guardarCumples, fijarExcepcion, NOVENA, quitarDeNovena, reiniciarNovena, resolverSolicitud, borrarSolicitud, proximoCumple, diaSemana, diasEntre,
+} from './datos.js?v=9';
+import { libroPedido, descargar } from './xlsx.js?v=9';
 
 (function () {
     const { esc, ordenados, celdas, fechaCorta, DIAS, ORDEN_SEMANA, TITULO, ENCABEZADOS } = window.Listado;
@@ -104,6 +104,24 @@ import { libroPedido, descargar } from './xlsx.js?v=8';
         }
         if (!personasEditadas) $('personas').value = E.personas.join('\n');
             renderCumples();
+            renderNovena();
+    }
+
+    // ---------- Novena ----------
+    const DIAS_N = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+    const diaN = iso => { const [y, m, d] = iso.split('-').map(Number); return `${DIAS_N[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} dic`; };
+    function renderNovena() {
+        const asig = (E.novena && E.novena.asignaciones) || {};
+        $('novena-total').textContent = `${Object.keys(asig).length} / ${E.personas.length} sorteados`;
+        $('btn-novena-reiniciar').hidden = !Object.keys(asig).length;
+        $('novena-admin').innerHTML = NOVENA.map(g => {
+            const m = Object.keys(asig).filter(p => asig[p] === g.grupo);
+            return `<article class="tablero-grupo" style="--color:var(--brand)">
+                <header><span class="tablero-num">${g.grupo}</span><div><strong>Grupo ${g.grupo}</strong><small>${esc(diaN(g.fecha))}</small></div>
+                <span class="badge">${m.length}/${g.cupo}</span></header>
+                <ul>${m.length ? m.map(p => `<li>${esc(p)} <button type="button" class="chip-x" data-novena-quitar="${esc(p)}" title="Quitar del sorteo">✕</button></li>`).join('') : '<li class="vacio">Aún nadie</li>'}</ul>
+            </article>`;
+        }).join('');
     }
 
     // ---------- Cumpleaños ----------
@@ -285,6 +303,16 @@ import { libroPedido, descargar } from './xlsx.js?v=8';
     $('excepciones').addEventListener('click', e => {
         const b = e.target.closest('[data-quitar-exc]');
         if (b) accion(() => fijarExcepcion(b.dataset.quitarExc, false), 'Excepción quitada.').catch(() => {});
+    });
+
+    $('novena-admin').addEventListener('click', e => {
+        const b = e.target.closest('[data-novena-quitar]');
+        if (b && confirm('¿Quitar a ' + b.dataset.novenaQuitar + ' del sorteo? Podrá volver a girar.'))
+            accion(() => quitarDeNovena(b.dataset.novenaQuitar), b.dataset.novenaQuitar + ' quedó sin grupo y puede volver a girar.').catch(() => {});
+    });
+    $('btn-novena-reiniciar').addEventListener('click', () => {
+        if (confirm('¿Borrar TODO el sorteo de la novena? Todos tendrán que volver a girar.'))
+            accion(() => reiniciarNovena(), 'Se reinició el sorteo de la novena.').catch(() => {});
     });
 
     $('tabla').addEventListener('click', e => {

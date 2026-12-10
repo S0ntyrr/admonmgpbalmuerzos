@@ -2,7 +2,7 @@ import {
     escuchar, estado, guardarPedido, cancelarPedido, ahora, separarProteina,
     proximoCumple, fechasPosibles, diasEntre, diaSemana, idSolicitud, solicitarCumple, cancelarSolicitud,
     VENTANA_CUMPLE, AVISO_CUMPLE,
-} from './datos.js?v=8';
+} from './datos.js?v=9';
 
 (function () {
     const { esc, ordenados, resumen, fechaCorta, DIAS, ORDEN_SEMANA } = window.Listado;
