@@ -419,3 +419,52 @@ tr:hover td { background: rgba(249, 241, 230, .45); }
     .cumple-banner h2 { font-size: 1.08rem; }
 }
 @media (prefers-reduced-motion: reduce) { .cumple-banner, .cumple-banner-emoji { animation: none; } }
+
+/* ---------- Novena ---------- */
+.nav-links a.nav-novena { background: linear-gradient(135deg, #1f9b52, #157040); color: #fff; font-weight: 800; letter-spacing: .04em; }
+.nav-links a.nav-novena:hover { background: linear-gradient(135deg, #22ad5b, #18804a); }
+.nav-links a.nav-novena.nav-link-active { box-shadow: 0 0 0 2px rgba(255, 255, 255, .35); }
+.novena-hero { background:
+    radial-gradient(circle at 85% 20%, rgba(255, 243, 176, .25), transparent 30%),
+    radial-gradient(circle at 10% 90%, rgba(31, 155, 82, .35), transparent 35%),
+    linear-gradient(135deg, #14251b 0%, #1d4a2f 45%, #8e1f1f 100%); }
+.novena-hero .hero-side { justify-items: end; }
+.novena-musica-ayuda { color: rgba(255, 255, 255, .75); }
+.novena-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; }
+.novena-ruleta-card { display: grid; gap: .9rem; }
+.ruleta-caja { position: relative; width: min(100%, 440px); aspect-ratio: 1; margin: .3rem auto 0; }
+.ruleta-caja canvas { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 18px 40px rgba(34, 24, 18, .25); will-change: transform; }
+.ruleta-caja.girando canvas { filter: saturate(1.15); }
+.ruleta-puntero { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 2; width: 0; height: 0;
+    border-left: 18px solid transparent; border-right: 18px solid transparent; border-top: 34px solid #241915; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .3)); }
+.ruleta-caja.girando .ruleta-puntero { animation: puntero .12s ease-in-out infinite alternate; }
+@keyframes puntero { from { transform: translateX(-50%) rotate(-6deg); } to { transform: translateX(-50%) rotate(6deg); } }
+.ruleta-centro { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: 22%; aspect-ratio: 1; border-radius: 50%;
+    background: #fffdfa; border: 5px solid #8e4e16; display: grid; place-items: center; font-size: clamp(1.4rem, 5vw, 2.4rem); box-shadow: 0 6px 16px rgba(0, 0, 0, .25); }
+.btn-girar { min-height: 54px; font-size: 1.1rem; }
+.btn-girar:not(:disabled) { animation: latido 1.6s ease-in-out infinite; }
+@keyframes latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+.novena-estado { margin: 0; text-align: center; }
+.tablero { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .7rem; }
+.tablero-grupo { border: 1px solid var(--line); border-top: 5px solid var(--color); border-radius: 14px; background: #fff; padding: .7rem .8rem; }
+.tablero-grupo.mio { box-shadow: 0 0 0 3px var(--color); }
+.tablero-grupo header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .6rem; align-items: center; margin-bottom: .5rem; }
+.tablero-grupo header strong { display: block; }
+.tablero-grupo header small { display: block; color: var(--muted); }
+.tablero-grupo header small::first-letter { text-transform: uppercase; }
+.tablero-num { width: 38px; height: 38px; border-radius: 50%; background: var(--color); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 1.2rem; }
+.tablero-grupo ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .2rem; font-size: .88rem; }
+.tablero-grupo li.yo { font-weight: 800; color: var(--color); }
+.tablero-grupo li.vacio { list-style: none; margin-left: -1.1rem; color: var(--muted); font-style: italic; }
+.novena-resultado { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 1rem; background: rgba(20, 14, 10, .55); backdrop-filter: blur(3px); }
+.novena-resultado-caja { width: min(420px, 100%); text-align: center; background: #fffdfa; border-radius: 1.6rem; padding: 1.8rem 1.4rem 1.5rem;
+    box-shadow: 0 30px 70px rgba(0, 0, 0, .35); animation: resultado-entra .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.novena-resultado-caja .eyebrow { font-size: .85rem; }
+.res-numero { width: 140px; height: 140px; margin: .6rem auto 1rem; border-radius: 50%; display: grid; place-items: center; color: #fff;
+    font-size: 5.5rem; font-weight: 900; box-shadow: 0 14px 30px rgba(0, 0, 0, .25); animation: numero-gira .8s ease-out both; }
+.novena-resultado-caja h2 { font-size: 1.6rem; margin-bottom: .3rem; }
+.novena-resultado-caja p { font-size: 1.05rem; text-transform: none; }
+@keyframes resultado-entra { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
+@keyframes numero-gira { from { transform: rotate(-200deg) scale(.3); } to { transform: none; } }
+@media (max-width: 900px) { .novena-grid { grid-template-columns: 1fr; } .novena-hero .hero-side { justify-items: start; } }
+@media (prefers-reduced-motion: reduce) { .btn-girar, .res-numero, .novena-resultado-caja { animation: none !important; } }
