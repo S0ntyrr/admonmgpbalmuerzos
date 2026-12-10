@@ -2,8 +2,8 @@ import {
     escuchar, alCambiarSesion, pisoDe, entrar, salir as cerrarSesion,
     guardarMenu, abrirPedidos, cambiarPin, guardarPersonas, quitarPedido, borrarPedidosDeHoy,
     guardarCumples, fijarExcepcion, resolverSolicitud, borrarSolicitud, proximoCumple, diaSemana, diasEntre,
-} from './datos.js?v=7';
-import { libroPedido, descargar } from './xlsx.js?v=7';
+} from './datos.js?v=8';
+import { libroPedido, descargar } from './xlsx.js?v=8';
 
 (function () {
     const { esc, ordenados, celdas, fechaCorta, DIAS, ORDEN_SEMANA, TITULO, ENCABEZADOS } = window.Listado;
@@ -44,7 +44,7 @@ import { libroPedido, descargar } from './xlsx.js?v=7';
     function mostrarPanel() {
         $('vista-login').hidden = true;
         $('vista-panel').hidden = false;
-        if (!escuchando) { escuchando = true; escuchar(st => { E = st; render(); }); }
+        if (!escuchando) { escuchando = true; escuchar(st => { E = st; render(); window.Celebracion.revisar(E); }); }
     }
     function mostrarLogin() {
         $('vista-panel').hidden = true;

@@ -2,7 +2,7 @@ import {
     escuchar, estado, guardarPedido, cancelarPedido, ahora, separarProteina,
     proximoCumple, fechasPosibles, diasEntre, diaSemana, idSolicitud, solicitarCumple, cancelarSolicitud,
     VENTANA_CUMPLE, AVISO_CUMPLE,
-} from './datos.js?v=7';
+} from './datos.js?v=8';
 
 (function () {
     const { esc, ordenados, resumen, fechaCorta, DIAS, ORDEN_SEMANA } = window.Listado;
@@ -355,5 +355,5 @@ import {
         if (confirm('¿Cancelar tu almuerzo de hoy?')) enviar('cancelar', { persona }, e.target);
     });
 
-    escuchar(st => { E = st; render(); }, () => alerta('No hay conexión con la base de datos.', 'danger'));
+    escuchar(st => { E = st; render(); window.Celebracion.revisar(E); }, () => alerta('No hay conexión con la base de datos.', 'danger'));
 })();
