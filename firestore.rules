@@ -65,18 +65,18 @@ service cloud.firestore {
       function nuevo(c) { return request.resource.data.get(c, {}); }
       function validaNovena() {
         let a = nuevo('asignaciones').diff(viejo('asignaciones'));
-        let p = a.addedKeys().toList()[0];
+        let p = request.resource.data.ultimo;
         let g = nuevo('asignaciones')[p];
         let k = string(g);
         let n = nuevo('conteo').get(k, 0);
         return doc == 'sorteo'
-          && request.resource.data.keys().hasOnly(['asignaciones', 'conteo'])
-          && a.addedKeys().size() == 1 && a.removedKeys().size() == 0 && a.changedKeys().size() == 0
-          && p in get(/databases/$(database)/documents/config/personas).data.lista
+          && request.resource.data.keys().hasOnly(['asignaciones', 'conteo', 'ultimo'])
+          && p is string && p.size() >= 2 && p.size() <= 60
+          && a.addedKeys() == [p].toSet() && a.removedKeys().size() == 0 && a.changedKeys().size() == 0
           && g is int && g >= 1 && g <= 7
-          && nuevo('conteo').diff(viejo('conteo')).affectedKeys().hasOnly([k])
+          && nuevo('conteo').diff(viejo('conteo')).affectedKeys() == [k].toSet()
           && n == viejo('conteo').get(k, 0) + 1
-          && ((g <= 2 && n <= 10) || (g > 2 && n <= 4));
+          && ((g <= 2 && n <= 5) || (g > 2 && n <= 4));
       }
       allow read: if true;
       allow write: if esAdmin();
