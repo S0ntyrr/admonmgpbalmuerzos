@@ -2,8 +2,8 @@ import {
     escuchar, alCambiarSesion, pisoDe, entrar, salir as cerrarSesion,
     guardarMenu, abrirPedidos, cambiarPin, guardarPersonas, quitarPedido, borrarPedidosDeHoy,
     guardarCumples, fijarExcepcion, NOVENA, quitarDeNovena, reiniciarNovena, resolverSolicitud, borrarSolicitud, proximoCumple, diaSemana, diasEntre,
-} from './datos.js?v=9';
-import { libroPedido, descargar } from './xlsx.js?v=9';
+} from './datos.js?v=10';
+import { libroPedido, descargar } from './xlsx.js?v=10';
 
 (function () {
     const { esc, ordenados, celdas, fechaCorta, DIAS, ORDEN_SEMANA, TITULO, ENCABEZADOS } = window.Listado;

@@ -1,4 +1,4 @@
-import { escuchar, sortearNovena, NOVENA } from './datos.js?v=9';
+import { escuchar, sortearNovena, NOVENA } from './datos.js?v=10';
 
 (function () {
     const $ = id => document.getElementById(id);
@@ -13,7 +13,9 @@ import { escuchar, sortearNovena, NOVENA } from './datos.js?v=9';
     };
 
     let E = null;
+    const OTRO = '__otro';
     let persona = guardado.get();
+    let modoOtro = false;
     let firmaPersonas = '';
     let girando = false;
     let angulo = 0; // grados, sentido horario
@@ -85,21 +87,26 @@ import { escuchar, sortearNovena, NOVENA } from './datos.js?v=9';
     function render() {
         // Nombres
         const sel = $('persona');
-        const fp = JSON.stringify(E.personas);
+        const asig = E.novena.asignaciones || {};
+        // Lista de almuerzo + quienes se anotaron escribiendo su nombre
+        const extras = Object.keys(asig).filter(p => !E.personas.includes(p)).sort((a, b) => a.localeCompare(b, 'es'));
+        const todos = E.personas.concat(extras);
+        const fp = JSON.stringify(todos);
         if (fp !== firmaPersonas) {
             firmaPersonas = fp;
             sel.length = 1;
-            E.personas.forEach(p => sel.add(new Option(p, p)));
+            todos.forEach(p => sel.add(new Option(p, p)));
+            sel.add(new Option('✍️ No aparezco en la lista…', OTRO));
         }
-        const asig = E.novena.asignaciones || {};
-        for (const o of sel.options) if (o.value) o.textContent = o.value + (asig[o.value] ? `  ✓ grupo ${asig[o.value]}` : '');
-        if (!E.personas.includes(persona)) persona = '';
-        sel.value = persona;
+        for (const o of sel.options) if (o.value && o.value !== OTRO) o.textContent = o.value + (asig[o.value] ? `  ✓ grupo ${asig[o.value]}` : '');
+        if (!modoOtro && !todos.includes(persona)) persona = '';
+        sel.value = modoOtro ? OTRO : persona;
+        $('otro-caja').hidden = !modoOtro;
 
         const ya = persona && asig[persona];
         const libres = NOVENA.reduce((n, g) => n + Math.max(0, g.cupo - ((E.novena.conteo || {})[g.grupo] || 0)), 0);
-        $('btn-girar').disabled = girando || !persona || !!ya || !libres;
-        $('novena-estado').innerHTML = !persona ? 'Selecciona tu nombre para girar.'
+        $('btn-girar').disabled = girando || !persona || persona.length < 2 || !!ya || !libres;
+        $('novena-estado').innerHTML = !persona ? (modoOtro ? 'Escribe tu nombre para girar.' : 'Selecciona tu nombre para girar.')
             : ya ? `Ya giraste: quedaste en el <strong>grupo ${ya}</strong> · ${esc(diaTexto(NOVENA[ya - 1].fecha))}.`
             : !libres ? 'Ya no quedan cupos en ningún grupo.' : '¡Listo! Gira la ruleta.';
 
@@ -118,7 +125,8 @@ import { escuchar, sortearNovena, NOVENA } from './datos.js?v=9';
             </article>`;
         }).join('');
         const total = Object.keys(asig).length;
-        $('novena-contador').textContent = `${total} / ${E.personas.length}`;
+        const cupos = NOVENA.reduce((n, g) => n + g.cupo, 0);
+        $('novena-contador').textContent = `${total} / ${cupos} cupos`;
         const faltan = E.personas.filter(p => !asig[p]);
         $('sin-girar').innerHTML = faltan.length ? '<strong>Faltan por girar:</strong> ' + esc(faltan.map(limpio).join(', ')) : '¡Todos ya tienen grupo! 🎉';
         dibujar();
@@ -141,7 +149,17 @@ import { escuchar, sortearNovena, NOVENA } from './datos.js?v=9';
     $('resultado').addEventListener('click', e => { if (e.target === $('resultado')) $('resultado').hidden = true; });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') $('resultado').hidden = true; });
 
-    $('persona').addEventListener('change', e => { persona = e.target.value; guardado.set(persona); render(); });
+    $('persona').addEventListener('change', e => {
+        if (e.target.value === OTRO) { modoOtro = true; persona = limpio($('persona-otro').value); render(); $('persona-otro').focus(); return; }
+        modoOtro = false; persona = e.target.value; guardado.set(persona); render();
+    });
+    $('persona-otro').addEventListener('input', e => {
+        persona = limpio(e.target.value).slice(0, 60);
+        // Si escribió un nombre que ya está en la lista, lo selecciona
+        const igual = E && E.personas.concat(Object.keys(E.novena.asignaciones || {})).find(p => limpio(p).toLowerCase() === persona.toLowerCase());
+        if (igual) persona = igual;
+        render();
+    });
 
     $('btn-girar').addEventListener('click', async () => {
         if (girando || !persona) return;
@@ -151,6 +169,7 @@ import { escuchar, sortearNovena, NOVENA } from './datos.js?v=9';
         try {
             const grupo = await sortearNovena(quien); // el grupo se decide y se guarda antes de girar
             await girarHasta(grupo);
+            if (modoOtro) { modoOtro = false; $('persona-otro').value = ''; guardado.set(quien); }
             mostrarResultado(quien, grupo);
             window.Toast.show(`${limpio(quien)} quedó en el grupo ${grupo}.`, 'success', diaTexto(NOVENA[grupo - 1].fecha));
         } catch (err) {

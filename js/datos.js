@@ -75,10 +75,10 @@ let solicitudes = {};
 let novena = { asignaciones: {}, conteo: {} };
 const listo = { menu: false, personas: false, pedidos: false, cumples: false, solicitudes: false, novena: false };
 
-// ---------- Novena: 7 grupos, uno por día; los grupos 1 y 2 de 10 personas y los demás de 4 ----------
+// ---------- Novena: 7 grupos, uno por día; los grupos 1 y 2 de 5 personas y los demás de 4 ----------
 export const NOVENA = [
-    { grupo: 1, fecha: '2026-12-16', cupo: 10 },
-    { grupo: 2, fecha: '2026-12-17', cupo: 10 },
+    { grupo: 1, fecha: '2026-12-16', cupo: 5 },
+    { grupo: 2, fecha: '2026-12-17', cupo: 5 },
     { grupo: 3, fecha: '2026-12-18', cupo: 4 },
     { grupo: 4, fecha: '2026-12-21', cupo: 4 },
     { grupo: 5, fecha: '2026-12-22', cupo: 4 },
@@ -248,7 +248,7 @@ export async function sortearNovena(persona) {
         const grupo = bolsa[Math.floor(azar * bolsa.length)];
         asignaciones[persona] = grupo;
         conteo[grupo] = (conteo[grupo] || 0) + 1;
-        tx.set(ref, { asignaciones, conteo });
+        tx.set(ref, { asignaciones, conteo, ultimo: persona }); // 'ultimo' dice a las reglas quién entró
         return grupo;
     });
 }
@@ -264,7 +264,7 @@ export async function quitarDeNovena(persona) {
         if (!g) return;
         delete asignaciones[persona];
         conteo[g] = Math.max(0, (conteo[g] || 1) - 1);
-        tx.set(ref, { asignaciones, conteo });
+        tx.set(ref, { asignaciones, conteo, ultimo: '' });
     });
 }
 export const reiniciarNovena = () => deleteDoc(doc(db, 'novena', 'sorteo'));
