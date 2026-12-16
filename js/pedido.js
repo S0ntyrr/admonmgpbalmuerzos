@@ -2,7 +2,8 @@ import {
     escuchar, estado, guardarPedido, cancelarPedido, ahora, separarProteina,
     proximoCumple, fechasPosibles, diasEntre, diaSemana, idSolicitud, solicitarCumple, cancelarSolicitud,
     VENTANA_CUMPLE, AVISO_CUMPLE,
-} from './datos.js?v=10';
+} from './datos.js?v=11';
+import { asegurarConsentimiento } from './consentimiento.js?v=11';
 
 (function () {
     const { esc, ordenados, resumen, fechaCorta, DIAS, ORDEN_SEMANA } = window.Listado;
@@ -220,6 +221,7 @@ import {
         e.preventDefault();
         const c = datosCumple();
         if (!c) return;
+        if (!(await asegurarConsentimiento(persona))) return;
         const fecha = $('c-fecha').value;
         if (!c.fechas.includes(fecha)) return alerta('Elige una fecha válida para tu almuerzo.', 'danger');
         let proteina = valor('c-proteina');
@@ -319,18 +321,21 @@ import {
     $('btn-completo').addEventListener('click', () => marcarComplementos(E.menu.completo || []));
     $('btn-ninguno').addEventListener('click', () => marcarComplementos([]));
 
-    $('persona').addEventListener('change', e => {
+    $('persona').addEventListener('change', async e => {
         persona = e.target.value;
-        guardado.set(persona);
         firmaForm = '';
         firmaCumple = '';
         editandoCumple = false;
         render();
+        // Al elegir el nombre se pide la autorización de datos; si no acepta, se quita la selección
+        if (persona && !(await asegurarConsentimiento(persona))) { persona = ''; firmaForm = ''; firmaCumple = ''; render(); }
+        guardado.set(persona);
     });
 
-    $('form-pedido').addEventListener('submit', e => {
+    $('form-pedido').addEventListener('submit', async e => {
         e.preventDefault();
         if (!persona) return alerta('Selecciona tu nombre de la lista.', 'danger');
+        if (!(await asegurarConsentimiento(persona))) return;
         const tipo = valor('tipo');
         const body = { persona, tipo, bebida: valor('bebida') || '' };
         if (tipo === 'taza') {

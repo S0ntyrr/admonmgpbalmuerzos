@@ -2,8 +2,9 @@ import {
     escuchar, alCambiarSesion, pisoDe, entrar, salir as cerrarSesion,
     guardarMenu, abrirPedidos, cambiarPin, guardarPersonas, quitarPedido, borrarPedidosDeHoy,
     guardarCumples, fijarExcepcion, NOVENA, quitarDeNovena, reiniciarNovena, resolverSolicitud, borrarSolicitud, proximoCumple, diaSemana, diasEntre,
-} from './datos.js?v=10';
-import { libroPedido, descargar } from './xlsx.js?v=10';
+    escucharConsentimientos, retirarPersona, VERSION_DATOS,
+} from './datos.js?v=11';
+import { libroPedido, descargar } from './xlsx.js?v=11';
 
 (function () {
     const { esc, ordenados, celdas, fechaCorta, DIAS, ORDEN_SEMANA, TITULO, ENCABEZADOS } = window.Listado;
@@ -14,6 +15,7 @@ import { libroPedido, descargar } from './xlsx.js?v=10';
     let menuCargado = false;
     let personasEditadas = false;
     let cumplesEditados = false;
+    let consentimientos = null; // null = aún cargando o sin permiso
     const fechaLarga = iso => `${DIAS[diaSemana(iso)]} ${fechaCorta(iso)}`;
     const ddmm = mmdd => mmdd.slice(3, 5) + '/' + mmdd.slice(0, 2);
     const horaDe = iso => { try { return new Date(iso).toLocaleString('es-CO', { timeZone: 'America/Bogota', dateStyle: 'short', timeStyle: 'short' }); } catch { return ''; } };
@@ -44,7 +46,11 @@ import { libroPedido, descargar } from './xlsx.js?v=10';
     function mostrarPanel() {
         $('vista-login').hidden = true;
         $('vista-panel').hidden = false;
-        if (!escuchando) { escuchando = true; escuchar(st => { E = st; render(); window.Celebracion.revisar(E); }); }
+        if (!escuchando) {
+            escuchando = true;
+            escuchar(st => { E = st; render(); window.Celebracion.revisar(E); });
+            escucharConsentimientos(c => { consentimientos = c; if (E) renderDatos(); });
+        }
     }
     function mostrarLogin() {
         $('vista-panel').hidden = true;
@@ -103,9 +109,33 @@ import { libroPedido, descargar } from './xlsx.js?v=10';
             $('cumple-bebidas').value = m.cumple.bebidas.join(', ');
         }
         if (!personasEditadas) $('personas').value = E.personas.join('\n');
-            renderCumples();
-            renderNovena();
+        renderCumples();
+        renderNovena();
+        renderDatos();
     }
+
+    // ---------- Protección de datos ----------
+    function renderDatos() {
+        const tb = $('tabla-datos');
+        if (consentimientos === null) { tb.innerHTML = '<tr><td colspan="3" class="muted">Cargando aceptaciones…</td></tr>'; $('datos-total').textContent = ''; return; }
+        const ok = p => consentimientos[p] && consentimientos[p].version === VERSION_DATOS;
+        const n = E.personas.filter(ok).length;
+        $('datos-total').textContent = `${n} / ${E.personas.length} aceptaron`;
+        $('datos-total').className = 'badge ' + (n === E.personas.length ? 'badge-success' : 'badge-warning');
+        const fechaDe = c => { try { return c.fecha && c.fecha.toDate ? horaDe(c.fecha.toDate().toISOString()) : ''; } catch { return ''; } };
+        tb.innerHTML = E.personas.map(p => `<tr><td>${esc(p)}</td>
+            <td>${ok(p) ? `<span class="badge badge-success">Aceptó</span> <small class="muted">${esc(fechaDe(consentimientos[p]))}</small>` : '<span class="badge badge-warning">Pendiente</span>'}</td>
+            <td><button type="button" class="btn btn-danger btn-sm" data-retirar="${esc(p)}">Retirar</button></td></tr>`).join('')
+            || '<tr><td colspan="3" class="muted">No hay personas en la lista.</td></tr>';
+    }
+    $('tabla-datos').addEventListener('click', e => {
+        const b = e.target.closest('[data-retirar]');
+        if (!b) return;
+        const p = b.dataset.retirar;
+        if (!confirm(`¿Retirar a ${p}?\n\nSe borran de forma permanente su nombre de la lista, su cumpleaños, su aceptación de datos, sus solicitudes de cumpleaños, sus pedidos del último año y su lugar en la novena.`)) return;
+        b.disabled = true;
+        accion(() => retirarPersona(p), `${p} fue retirado y sus datos se borraron.`).catch(() => { b.disabled = false; });
+    });
 
     // ---------- Novena ----------
     const DIAS_N = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];

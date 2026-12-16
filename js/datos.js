@@ -2,7 +2,7 @@
 // la seguridad la dan las reglas de Firestore y el inicio de sesión de cada piso.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
-    getFirestore, doc, collection, onSnapshot, setDoc, deleteDoc, getDocs, writeBatch, updateDoc, deleteField, Timestamp, runTransaction,
+    getFirestore, doc, collection, onSnapshot, setDoc, deleteDoc, getDocs, getDoc, writeBatch, updateDoc, deleteField, Timestamp, runTransaction, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import {
     getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
@@ -305,4 +305,36 @@ export async function borrarPedidosDeHoy() {
     const b = writeBatch(db);
     qs.forEach(d => b.delete(d.ref));
     await b.commit();
+}
+
+
+// ---------- Protección de datos (Ley 1581 de 2012) ----------
+// Cada persona acepta una vez el tratamiento de sus datos antes de usar la herramienta.
+// Si cambia el texto del aviso, se sube la versión y todos vuelven a aceptar.
+export const VERSION_DATOS = 'v1-2026-12';
+export const CORREO_DATOS = 'contabilidad@mgpb.com.co';
+export async function consentimientoDe(persona) {
+    const s = await getDoc(doc(db, 'consentimientos', persona));
+    return s.exists() && s.data().version === VERSION_DATOS ? s.data() : null;
+}
+export const aceptarConsentimiento = persona =>
+    setDoc(doc(db, 'consentimientos', persona), { version: VERSION_DATOS, fecha: serverTimestamp() });
+/** Solo administración: lista de aceptaciones { persona: { version, fecha } }. */
+export function escucharConsentimientos(cb) {
+    return onSnapshot(collection(db, 'consentimientos'), qs => {
+        const o = {};
+        qs.forEach(d => { o[d.id] = d.data(); });
+        cb(o);
+    }, err => { console.error(err); cb(null); });
+}
+/** Solo administración: retiro de una persona. Borra su nombre, cumpleaños, aceptación, solicitudes y pedidos del último año. */
+export async function retirarPersona(persona) {
+    await setDoc(doc(db, 'config', 'personas'), { lista: personas.filter(p => p !== persona) });
+    await setDoc(doc(db, 'config', 'cumples'), { fechas: { [persona]: deleteField() }, excepciones: { [persona]: deleteField() } }, { merge: true });
+    const b = writeBatch(db);
+    b.delete(doc(db, 'consentimientos', persona));
+    Object.values(solicitudes).filter(s => s.persona === persona).forEach(s => b.delete(doc(db, 'solicitudes', s.id)));
+    for (let i = 0; i < 370; i++) b.delete(doc(db, 'dias', sumarDias(hoy(), -i), 'pedidos', persona));
+    await b.commit();
+    await quitarDeNovena(persona);
 }

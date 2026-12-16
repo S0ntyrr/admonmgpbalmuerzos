@@ -1,4 +1,5 @@
-import { escuchar, sortearNovena, NOVENA } from './datos.js?v=10';
+import { escuchar, sortearNovena, NOVENA } from './datos.js?v=11';
+import { asegurarConsentimiento } from './consentimiento.js?v=11';
 
 (function () {
     const $ = id => document.getElementById(id);
@@ -163,6 +164,7 @@ import { escuchar, sortearNovena, NOVENA } from './datos.js?v=10';
 
     $('btn-girar').addEventListener('click', async () => {
         if (girando || !persona) return;
+        if (!(await asegurarConsentimiento(persona))) return;
         girando = true; render();
         window.Musica.iniciar();
         const quien = persona;
