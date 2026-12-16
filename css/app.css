@@ -468,3 +468,24 @@ tr:hover td { background: rgba(249, 241, 230, .45); }
 @keyframes numero-gira { from { transform: rotate(-200deg) scale(.3); } to { transform: none; } }
 @media (max-width: 900px) { .novena-grid { grid-template-columns: 1fr; } .novena-hero .hero-side { justify-items: start; } }
 @media (prefers-reduced-motion: reduce) { .btn-girar, .res-numero, .novena-resultado-caja { animation: none !important; } }
+
+/* ---------- Protección de datos ---------- */
+.datos-modal { position: fixed; inset: 0; z-index: 950; display: grid; place-items: center; padding: 1rem; background: rgba(20, 14, 10, .55); backdrop-filter: blur(3px); }
+.datos-caja { width: min(560px, 100%); max-height: calc(100vh - 2rem); overflow-y: auto; background: #fffdfa; border-radius: 1.4rem; padding: 1.6rem 1.4rem 1.3rem; box-shadow: 0 30px 70px rgba(0, 0, 0, .35); }
+.datos-caja h2 { font-size: 1.35rem; margin: .2rem 0 .3rem; }
+.datos-quien { font-weight: 700; color: var(--brand); margin: 0 0 .8rem; }
+.datos-texto { font-size: .92rem; line-height: 1.5; background: rgba(0, 0, 0, .03); border-radius: .8rem; padding: .8rem 1rem; }
+.datos-texto p { margin: 0 0 .6rem; text-transform: none; }
+.datos-texto p:last-child { margin-bottom: 0; }
+.datos-check { display: flex; gap: .6rem; align-items: flex-start; margin: 1rem 0 .4rem; font-weight: 600; cursor: pointer; }
+.datos-check input { width: 1.2rem; height: 1.2rem; margin-top: .1rem; flex: none; }
+.datos-error { color: var(--red); font-size: .9rem; }
+.datos-botones { justify-content: flex-end; margin-top: .6rem; }
+.politica { max-width: 860px; margin: 0 auto; line-height: 1.6; }
+.politica h1 { font-size: 1.7rem; margin-bottom: .2rem; }
+.politica h2 { font-size: 1.15rem; margin: 1.6rem 0 .5rem; }
+.politica p, .politica li { text-transform: none; }
+.politica-tabla { border-collapse: collapse; width: 100%; }
+.politica-tabla th, .politica-tabla td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid rgba(0, 0, 0, .08); vertical-align: top; }
+.politica-tabla th { width: 38%; color: var(--muted); font-weight: 600; }
+.foot a { color: inherit; }
