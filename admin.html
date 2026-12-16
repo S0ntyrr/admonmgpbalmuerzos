@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Administrar almuerzos · Gran Parrilla Boyacense</title>
     <link rel="icon" href="img/logo-icon.png">
-    <link rel="stylesheet" href="css/app.css?v=10">
+    <link rel="stylesheet" href="css/app.css?v=11">
 </head>
 <body>
 <header class="top-nav">
@@ -129,6 +129,22 @@
         <div class="tablero" id="novena-admin"></div>
     </section>
 
+    <section class="card top-gap" id="sec-datos">
+        <div class="section-heading">
+            <div>
+                <h2>🔒 Protección de datos</h2>
+                <small>Cada persona debe aceptar el aviso de datos antes de pedir. Al retirarse alguien de la empresa, usa <strong>Retirar</strong>: borra su nombre, cumpleaños, aceptación, solicitudes y pedidos del último año. <a href="politica-datos.html" target="_blank" rel="noopener">Ver política</a></small>
+            </div>
+            <span class="badge" id="datos-total"></span>
+        </div>
+        <div class="table-wrapper">
+            <table class="tabla-sol">
+                <thead><tr><th>Persona</th><th>Autorización de datos</th><th>Acción</th></tr></thead>
+                <tbody id="tabla-datos"></tbody>
+            </table>
+        </div>
+    </section>
+
     <div class="grid grid-2 top-gap">
         <section class="card">
             <h2>Sopas por día <small>(lunes a viernes)</small></h2>
@@ -222,11 +238,11 @@
     </div>
 </main>
 
-<footer class="foot">Gran Parrilla Boyacense · Est. 1997</footer>
+<footer class="foot">Gran Parrilla Boyacense · Est. 1997 · <a href="politica-datos.html">Política de datos</a></footer>
 
-<script src="js/toast.js?v=10"></script>
-<script src="js/celebracion.js?v=10"></script>
-<script src="js/listado.js?v=10"></script>
-<script type="module" src="js/admin.js?v=10"></script>
+<script src="js/toast.js?v=11"></script>
+<script src="js/celebracion.js?v=11"></script>
+<script src="js/listado.js?v=11"></script>
+<script type="module" src="js/admin.js?v=11"></script>
 </body>
 </html>
