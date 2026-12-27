@@ -312,7 +312,7 @@ export async function borrarPedidosDeHoy() {
 // Cada persona acepta una vez el tratamiento de sus datos antes de usar la herramienta.
 // Si cambia el texto del aviso, se sube la versión y todos vuelven a aceptar.
 export const VERSION_DATOS = 'v1-2026-12';
-export const CORREO_DATOS = 'contabilidad@mgpb.com.co';
+export const CORREO_DATOS = 'sistemas@mgpb.com.co';
 export async function consentimientoDe(persona) {
     const s = await getDoc(doc(db, 'consentimientos', persona));
     return s.exists() && s.data().version === VERSION_DATOS ? s.data() : null;
